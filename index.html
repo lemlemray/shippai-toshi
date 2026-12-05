@@ -141,11 +141,50 @@
   .finaltable td{ padding:8px 6px; border-bottom:2px dashed #cfc39e; }
   .finaltable td:last-child{ text-align:right; font-weight:900; }
   .foot{ text-align:center; color:#8fa0c8; font-size:11px; margin-top:26px; line-height:1.8; }
+
+  /* 表彰式 */
+  #spotlight{ position:fixed; inset:0; pointer-events:none; z-index:40; display:none;
+    background:
+      conic-gradient(from 168deg at 28% -6%, transparent 0deg, rgba(255,240,190,.20) 10deg, transparent 22deg),
+      conic-gradient(from 192deg at 74% -6%, transparent 0deg, rgba(255,240,190,.20) 10deg, transparent 22deg),
+      radial-gradient(600px 300px at 50% 0%, rgba(255,244,200,.14), transparent 70%);
+    animation:sway 5s ease-in-out infinite alternate; }
+  @keyframes sway{ from{ transform:translateX(-8px);} to{ transform:translateX(8px);} }
+  .podium{ display:flex; align-items:flex-end; justify-content:center; gap:12px; margin-top:20px; animation:fadeUp .6s ease both; }
+  .pstep{ text-align:center; width:44%; }
+  .pmedal{ display:inline-block; background:#fff; border:3px solid var(--ink); border-radius:999px; padding:2px 14px;
+    font-weight:900; font-size:13px; box-shadow:0 3px 0 rgba(0,0,0,.35); }
+  .pmedal.gold{ background:linear-gradient(180deg,#ffe9a8,#d9a441); }
+  .pname{ color:#fff; font-weight:900; font-size:16px; margin-top:6px; text-shadow:0 2px 0 #0b1020; word-break:break-all; }
+  .pscore{ color:#ffd97a; font-weight:800; font-size:12.5px; margin-top:2px; }
+  .pblock{ margin:8px auto 0; background:linear-gradient(180deg,#fdf6dd,#e8d9a8); border:3px solid var(--ink);
+    border-bottom:none; border-radius:10px 10px 0 0; font-size:30px; font-weight:900; color:#a8893c;
+    display:flex; align-items:center; justify-content:center; box-shadow:0 -4px 14px rgba(0,0,0,.25) inset; }
+  .pstep.first .pblock{ height:92px; }
+  .pstep.second .pblock{ height:58px; background:linear-gradient(180deg,#eef1f6,#c9d2e0); color:#7c8aa5; }
+  .cert{ margin-top:22px; background:#fffdf4; border:3px solid #b08d3e; border-radius:6px; padding:8px;
+    box-shadow:0 10px 30px rgba(0,0,0,.45); animation:fadeUp .7s ease both; }
+  .cert-inner{ border:1.6px solid #b08d3e; outline:3px double #b08d3e; outline-offset:-7px; padding:22px 18px 16px;
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; color:#2a2416; }
+  .cert-title{ text-align:center; font-size:27px; font-weight:700; letter-spacing:.55em; text-indent:.55em; }
+  .cert-award{ text-align:center; font-size:13px; letter-spacing:.3em; color:#8a6d2f; margin-top:8px; font-weight:700; }
+  .cert-name{ text-align:center; font-size:21px; font-weight:700; margin-top:8px; }
+  .cert-body{ font-size:13px; line-height:2; margin-top:12px; }
+  .cert-plan{ font-size:14.5px; line-height:1.9; font-weight:700; background:#faf3da; border-left:4px solid #b08d3e;
+    padding:8px 12px; margin-top:8px; }
+  .cert-foot{ display:flex; align-items:center; gap:10px; margin-top:16px; font-size:12.5px; flex-wrap:wrap; }
+  .cert-sign{ font-weight:700; letter-spacing:.06em; }
+  .seal{ margin-left:auto; width:46px; height:46px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffb03a, #e07f12);
+    color:#fff; font-weight:900; font-size:12.5px; display:flex; align-items:center; justify-content:center;
+    writing-mode:vertical-rl; letter-spacing:.18em; border:2.4px solid #c56f0a; transform:rotate(8deg) scale(3); opacity:0;
+    box-shadow:0 2px 6px rgba(0,0,0,.3); font-family:"Hiragino Maru Gothic ProN",sans-serif; }
+  .seal.hit{ animation:stampIn .35s cubic-bezier(.2,2.2,.4,1) forwards; }
 </style>
 </head>
 <body>
 <div class="stars"></div><div class="cityline"></div>
 <canvas id="confetti"></canvas>
+<div id="spotlight"></div>
 <div class="wrap">
 
   <!-- ホーム -->
@@ -248,6 +287,26 @@
     <div class="stage">
       <div class="judge" id="judge-final"></div>
       <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-final"></span></div>
+    </div>
+    <button class="btn primary" id="btn-ceremony">表彰式をはじめる</button>
+    <div class="podium" id="podium" style="display:none;">
+      <div class="pstep second"><div class="pmedal">2位</div><div class="pname" id="pod-2nd-name">―</div><div class="pscore" id="pod-2nd-score"></div><div class="pblock">2</div></div>
+      <div class="pstep first"><div class="pmedal gold">1位</div><div class="pname" id="pod-1st-name">―</div><div class="pscore" id="pod-1st-score"></div><div class="pblock">1</div></div>
+    </div>
+    <div class="cert" id="cert" style="display:none;">
+      <div class="cert-inner">
+        <div class="cert-title">表 彰 状</div>
+        <div class="cert-award">伝説の失敗市長</div>
+        <div class="cert-name"><span id="cert-name">―</span> 殿</div>
+        <p class="cert-body" id="cert-body"></p>
+        <div class="cert-plan" id="cert-plan"></div>
+        <p class="cert-body">は、失敗の美学の極みとして、ここに表彰します。</p>
+        <div class="cert-foot">
+          <span id="cert-date"></span>
+          <span class="cert-sign">審査員 ペルソナクルカジ</span>
+          <span class="seal" id="cert-seal">蜜柑</span>
+        </div>
+      </div>
     </div>
     <div class="card">
       <h2>最終成績</h2>
@@ -433,7 +492,7 @@ function show(id){ screens.forEach(s => $(s).classList.toggle("on", s===id)); wi
 let client = null, clientId = "sp" + Math.random().toString(36).slice(2,9);
 let mode = "online", roomCode = "", started = false, helloTimer = null;
 let myName = "", oppName = "", themes = [], round = 0;
-let myTotal = 0, oppTotal = 0, history = [];
+let myTotal = 0, oppTotal = 0, history = [], bestPlan = null;
 let ansMine = null, ansOpp = null, nextMine = false, nextOpp = false;
 
 const ROUND_LINES = [
@@ -494,7 +553,7 @@ function startGame(){
   if (started) return; started = true;
   if (helloTimer) clearInterval(helloTimer);
   themes = seededThemes(roomCode);
-  round = 0; myTotal = 0; oppTotal = 0; history = [];
+  round = 0; myTotal = 0; oppTotal = 0; history = []; bestPlan = null;
   show("scr-game");
   renderRound();
 }
@@ -557,6 +616,8 @@ function reveal(){
   $("g-reveal").style.display = "block";
   const rMine = scorePlan(ansMine.text), rOpp = scorePlan(ansOpp.text);
   myTotal += rMine.total; oppTotal += rOpp.total;
+  [{name: myName, text: ansMine.text, total: rMine.total}, {name: oppName, text: ansOpp.text, total: rOpp.total}]
+    .forEach(c => { if (!bestPlan || c.total > bestPlan.total) bestPlan = {name: c.name, text: c.text, total: c.total, theme: themes[round].name, round: round + 1}; });
   history.push({theme: themes[round].name, mine: rMine.total, opp: rOpp.total});
   $("reveal-plans").innerHTML =
     planCard("あなた（" + myName + "）", true, ansMine, rMine) +
@@ -592,14 +653,44 @@ function maybeAdvance(){
 function showFinal(){
   show("scr-final");
   const win = myTotal >= oppTotal;
-  $("f-winner").textContent = win ? myName : oppName;
-  $("bubble-final").textContent = win
-    ? "君の失敗は、街を少しだけ優しくした。傷ついた人が、互いに声をかけ合う街になったからだ。……世界を少しでも優しくするために、まずは自分を生きてみる。その第一歩を、君は盛大に踏み外した。見事だ。"
-    : "相手の失敗が、今日の街を救った。だが君の失敗にも、確かな優しさがあった。失敗とは何か。……また来年、考え直そう。私は待っている。";
+  const wName = win ? myName : oppName, wScore = win ? myTotal : oppTotal;
+  const lName = win ? oppName : myName, lScore = win ? oppTotal : myTotal;
+  $("f-winner").textContent = wName;
+  $("bubble-final").textContent = "全ラウンドが終わった。……では、式を始めよう。失敗は、真面目に祝うものだ。";
+  $("pod-1st-name").textContent = wName; $("pod-1st-score").textContent = wScore + " 失敗ポイント";
+  $("pod-2nd-name").textContent = lName; $("pod-2nd-score").textContent = lScore + " 失敗ポイント";
+  $("cert-name").textContent = wName;
+  $("cert-body").textContent = "あなたは「失敗した都市計画」選考会において、全五ラウンドを通じ見事な失敗を重ね、まず人々を笑わせ、それから深く考えさせました。とりわけ第" + (bestPlan ? bestPlan.round : 1) + "ラウンド「" + (bestPlan ? bestPlan.theme : "") + "」における次の計画、";
+  $("cert-plan").textContent = bestPlan ? "「" + bestPlan.text + "」（" + bestPlan.total + "点）" : "";
+  const d = new Date();
+  $("cert-date").textContent = d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日";
+  $("cert-seal").classList.remove("hit");
+  $("podium").style.display = "none";
+  $("cert").style.display = "none";
+  $("spotlight").style.display = "none";
+  $("btn-ceremony").style.display = "block";
   $("f-table").innerHTML =
     history.map((h,i)=>`<tr><td>第${i+1}ラウンド ${h.theme}</td><td>あなた ${h.mine} ― ${h.opp} 相手</td></tr>`).join("") +
     `<tr><td><b>合計</b></td><td>あなた ${myTotal} ― ${oppTotal} 相手</td></tr>`;
-  if (win) burstConfetti();
+}
+function startCeremony(){
+  $("btn-ceremony").style.display = "none";
+  $("spotlight").style.display = "block";
+  const jf = $("judge-final");
+  jf.classList.add("celebrate");
+  const win = myTotal >= oppTotal;
+  const lines = [
+    "これより、失敗した都市計画の表彰式を始める。静粛に。……両市長とも、よく外してくれた。私は誇りに思う。",
+    win
+      ? "表彰状を授与する。君の失敗は、街を少しだけ優しくした。傷ついた人が、互いに声をかけ合う街になったからだ。"
+      : "表彰状を授与する。相手の失敗が、今日の街を救った。だが君の失敗にも、確かな優しさがあった。私は、それを見ていた。",
+    "世界を少しでも優しくするために、まずは自分を生きてみる。……その第一歩を盛大に踏み外した者たちに、心からの拍手を。"
+  ];
+  $("bubble-final").textContent = lines[0];
+  setTimeout(()=>{ $("podium").style.display = "flex"; burstConfetti(); }, 900);
+  setTimeout(()=>{ $("bubble-final").textContent = lines[1]; $("cert").style.display = "block"; }, 2200);
+  setTimeout(()=>{ $("cert-seal").classList.add("hit"); burstConfetti(); }, 3100);
+  setTimeout(()=>{ $("bubble-final").textContent = lines[2]; jf.classList.remove("celebrate"); }, 4200);
 }
 /* 紙吹雪 */
 const cv = $("confetti"), cx2 = cv.getContext("2d");
@@ -650,6 +741,7 @@ $("btn-next").addEventListener("click", () => {
   maybeAdvance();
 });
 $("btn-again").addEventListener("click", () => location.reload());
+$("btn-ceremony").addEventListener("click", startCeremony);
 </script>
 </body>
 </html>
