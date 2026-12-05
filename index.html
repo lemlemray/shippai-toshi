@@ -197,11 +197,11 @@
     <div class="titlebox">
       <span class="kicker">イグノーベル都市賞 選考会場</span>
       <h1 class="title"><span class="fail">失敗</span>した<br>都市計画</h1>
-      <p class="subtitle">お題に沿って「見事に失敗した都市計画」を出し合う、2台のスマホ対戦ゲーム。<br>審査員は、あの男――ペルソナクルカジ。</p>
+      <p class="subtitle">お題に沿って「見事に失敗した都市計画」を出し合う、2台のスマホ対戦ゲーム。<br>審査員は、あの男――ペルソナクルカジ＆レム。</p>
     </div>
     <div class="stage">
       <div class="judge" id="judge-home"></div>
-      <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-home">失敗とは何か。……考えたことがあるかね。私は毎日考えている。気になる、を放置できない性分でね。さあ、君の失敗を見せてくれ。</span></div>
+      <div class="bubble"><span class="who">審査員 ペルソナクルカジ＆レム</span><span id="bubble-home">失敗とは何か。……考えたことがあるかね。私は毎日考えている。気になる、を放置できない性分でね。さあ、君の失敗を見せてくれ。</span></div>
     </div>
     <div class="card" style="text-align:left;">
       <h3 style="margin-bottom:8px;">審査の物差し</h3>
@@ -243,7 +243,7 @@
     </div>
     <div class="stage">
       <div class="judge think" id="judge-lobby"></div>
-      <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span>待つことも都市計画のうちだ。……いや、待たせすぎは立派な失敗だがね。</div>
+      <div class="bubble"><span class="who">審査員 ペルソナクルカジ＆レム</span>待つことも都市計画のうちだ。……いや、待たせすぎは立派な失敗だがね。</div>
     </div>
     <p class="status" id="lobby-status">接続中…</p>
     <button class="btn ghost" id="btn-leave">やめる</button>
@@ -271,7 +271,7 @@
       </div>
       <div class="stage">
         <div class="judge" id="judge-game" style="width:120px;"></div>
-        <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-game">真面目な顔で、とんでもないことを書くんだ。それが失敗の作法だ。</span></div>
+        <div class="bubble"><span class="who">審査員 ペルソナクルカジ＆レム</span><span id="bubble-game">真面目な顔で、とんでもないことを書くんだ。それが失敗の作法だ。</span></div>
       </div>
     </div>
 
@@ -283,7 +283,7 @@
     <div id="g-reveal" style="display:none;">
       <div class="stage">
         <div class="judge" id="judge-reveal" style="width:150px;"></div>
-        <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-reveal">審査する。</span></div>
+        <div class="bubble"><span class="who">審査員 ペルソナクルカジ＆レム</span><span id="bubble-reveal">審査する。</span></div>
       </div>
       <div id="reveal-plans"></div>
       <p class="vsline" id="vs-line"></p>
@@ -301,7 +301,7 @@
     </div>
     <div class="stage">
       <div class="judge" id="judge-final"></div>
-      <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-final"></span></div>
+      <div class="bubble"><span class="who">審査員 ペルソナクルカジ＆レム</span><span id="bubble-final"></span></div>
     </div>
     <button class="btn primary" id="btn-ceremony">表彰式をはじめる</button>
     <div class="podium" id="podium" style="display:none;">
@@ -322,7 +322,7 @@
         <p class="cert-body">は、失敗の美学の極みとして、ここに表彰します。</p>
         <div class="cert-foot">
           <span id="cert-date"></span>
-          <span class="cert-sign">審査員 ペルソナクルカジ</span>
+          <span class="cert-sign">審査員 ペルソナクルカジ＆レム</span>
           <span class="seal" id="cert-seal">蜜柑</span>
         </div>
       </div>
@@ -334,7 +334,7 @@
         <div class="cert-name"><span id="sa-name">―</span> 殿</div>
         <p class="cert-body" id="sa-body"></p>
         <div class="cert-foot">
-          <span class="cert-sign">審査員 ペルソナクルカジ</span>
+          <span class="cert-sign">審査員 ペルソナクルカジ＆レム</span>
           <span class="seal" style="opacity:1; transform:rotate(8deg) scale(1);">蜜柑</span>
         </div>
       </div>
@@ -348,14 +348,32 @@
 
 </div>
 <script>
-/* ============ 審査員ペルソナクルカジ（SVG） ============ */
+/* ============ 審査員ペルソナクルカジ＆レム（SVG） ============ */
 const JUDGE_SVG = `
-<svg viewBox="0 0 200 252" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ペルソナクルカジ">
+<svg viewBox="0 0 200 252" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ペルソナクルカジ＆レム">
   <defs>
     <radialGradient id="mk" cx="38%" cy="32%" r="80%">
       <stop offset="0%" stop-color="#ffc46b"/><stop offset="55%" stop-color="#f59a23"/><stop offset="100%" stop-color="#e07f12"/>
     </radialGradient>
   </defs>
+  <!-- レムのランドセル（背中側） -->
+  <rect x="128" y="104" width="46" height="58" rx="9" fill="#d92b2b"/>
+  <path d="M128 122 Q151 114 174 122 L174 132 Q151 124 128 132 Z" fill="#b81f1f"/>
+  <rect x="140" y="138" width="22" height="14" rx="3" fill="#b81f1f"/>
+  <!-- レムの脚（脇にぶら下がる） -->
+  <rect x="50" y="168" width="13" height="26" rx="6" fill="#2c3e63" transform="rotate(10 56 168)"/>
+  <rect x="138" y="168" width="13" height="26" rx="6" fill="#2c3e63" transform="rotate(-10 144 168)"/>
+  <ellipse cx="52" cy="197" rx="9" ry="5" fill="#23283b"/>
+  <ellipse cx="150" cy="197" rx="9" ry="5" fill="#23283b"/>
+  <!-- レムの頭（蜜柑の後ろから覗く） -->
+  <circle cx="139" cy="23" r="19" fill="#ffd9b8"/>
+  <g fill="#2e2a26">
+    <circle cx="124" cy="12" r="7.5"/><circle cx="134" cy="7" r="8.5"/><circle cx="145" cy="7" r="8.5"/><circle cx="154" cy="12" r="7.5"/>
+    <circle cx="121" cy="20" r="6.5"/><circle cx="157" cy="20" r="6.5"/><circle cx="139" cy="5" r="8"/>
+  </g>
+  <ellipse cx="133" cy="24" rx="2.4" ry="3.2" fill="#26221c"/>
+  <ellipse cx="147" cy="24" rx="2.4" ry="3.2" fill="#26221c"/>
+  <path d="M136 31 Q140 34 144 31" stroke="#a05a3a" stroke-width="2" fill="none" stroke-linecap="round"/>
   <!-- 脚 -->
   <rect x="76" y="196" width="19" height="34" rx="7" fill="#1d46a8"/>
   <rect x="105" y="196" width="19" height="34" rx="7" fill="#1d46a8"/>
@@ -376,7 +394,7 @@ const JUDGE_SVG = `
   <path d="M84 112 L100 126 L116 112 L108 106 L100 113 L92 106 Z" fill="#f7f2e4"/>
   <!-- 頭：大きな蜜柑 -->
   <rect x="95" y="2" width="10" height="14" rx="4" fill="#7a4a21"/>
-  <ellipse cx="122" cy="10" rx="17" ry="8" fill="#3f9e4d" transform="rotate(-18 122 10)"/>
+  <ellipse cx="82" cy="8" rx="16" ry="7.5" fill="#3f9e4d" transform="rotate(16 82 8)"/>
   <circle cx="100" cy="60" r="48" fill="url(#mk)"/>
   <circle cx="100" cy="60" r="48" fill="none" stroke="#d97a10" stroke-width="2" opacity=".5"/>
   <circle cx="76" cy="88" r="7" fill="#ffb03a" opacity=".55"/>
@@ -390,6 +408,13 @@ const JUDGE_SVG = `
   <path d="M112 56 Q120 51 128 56" stroke="#d97a10" stroke-width="3" fill="none" stroke-linecap="round"/>
   <!-- 口：小さな一文字 -->
   <line x1="91" y1="82" x2="109" y2="82" stroke="#8a5a13" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- レムの腕（肩に回してつかまる） -->
+  <rect x="42" y="52" width="12" height="30" rx="6" fill="#6b4a2f" transform="rotate(18 48 52)"/>
+  <circle cx="52" cy="84" r="6" fill="#ffd9b8"/>
+  <rect x="148" y="40" width="12" height="34" rx="6" fill="#6b4a2f" transform="rotate(-14 154 40)"/>
+  <circle cx="158" cy="76" r="6" fill="#ffd9b8"/>
+  <!-- レムの赤いネクタイ（肩口から覗く） -->
+  <path d="M146 44 l5 10 l-7 12 l-4 -12 Z" fill="#d92b2b"/>
   <!-- 汗（低得点で表示） -->
   <path class="sweatdrop" d="M152 44 q7 11 0 16 q-7 -5 0 -16" fill="#7ec8ff" opacity="0"/>
   <!-- きらめき（高得点で表示） -->
@@ -401,7 +426,7 @@ const JUDGE_SVG = `
 document.querySelectorAll(".judge").forEach(el => el.innerHTML = JUDGE_SVG);
 
 /* ============ ENGINE START ============ */
-/* ペルソナクルカジ採点エンジン ― 両端末で同じ計算をする決定的関数 */
+/* ペルソナクルカジ＆レム採点エンジン ― 両端末で同じ計算をする決定的関数 */
 const LEX = {
   absurd: ["歯車","思考円","再臨","予言","ぐるぐる","回る","回転","戻って","戻る","帰って","帰る","ループ","迷路","円形","丸い","逆さま","浮く","飛ぶ","踊る","歌う","寝る","叫ぶ","泳ぐ","滑る","螺旋","らせん","無限","永遠","毎日","毎朝","毎晩","タダ","無料","全額","没収","ランダム","くじ","じゃんけん","占い","気分","ノリ","勢い","なんとなく","謎","巨大","特大","極小","透明","光る","鳴る","揺れる","直進","一周","輪","蛇行","ジグザグ","工事中","未完成","完成しない","終わらない","ひとつもな","同じ場所","元に戻","振り出し","堂々巡り","永遠に","たらい回し","行ったり来たり","往復","迷子","一方通行","コイントス","サイコロ"],
   official: ["条例","計画","推進","整備","実施","予算","委員会","検討","事業","施策","導入","設置","義務","禁止","指定","特区","モデル地区","ワーキンググループ","有識者","答申","議会","承認","交付金","補助金","税金","公共","都市計画","マスタープラン","ビジョン","戦略","改革","創出","拠点","連携","活性化","基本方針","指針","ガイドライン","推進室","対策本部","制定","制度","体系","実証"],
