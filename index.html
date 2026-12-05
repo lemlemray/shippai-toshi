@@ -862,23 +862,42 @@ function submitPlan(){
 function maybeReveal(){
   if (ansMine && ansOpp) reveal();
 }
-function adviceFor(text, res){
-  const ax = res.axes, f = res.feats;
+function adviceFor(text, res, theme){
+  const t = (text||"").replace(/\s+/g,"");
+  const ax = res.axes, f = res.feats, h = hashStr(t);
+  const pick = arr => arr[h % arr.length];
   const parts = [];
+  const frag = t.slice(0, 14);
+  const absWords = LEX.absurd.filter(w => t.includes(w)).slice(0, 2);
+  const offWords = LEX.official.filter(w => t.includes(w)).slice(0, 2);
+  const numMatch = t.match(/[0-9０-９]+/);
+  if (/猫|ねこ/.test(t)) parts.push(pick([
+    "「" + frag + "……」――猫を出したな。私の心は揺れた。だが点の話をしよう。猫は無事だった、それは良い。次は猫を巻き込んだまま、街全体まで巻き込むことだ。",
+    "猫のくだり、私は好きだ。……だが審査は公正でなければならない。猫の可愛さに頼らず、計画そのもので外しにいくことだ。"]));
+  else if (absWords.length) parts.push(pick([
+    "「" + absWords.join("」「") + "」という言葉の選び方は良い。くだらなさは、こういう具体的な言葉から生まれる。絵が浮かぶ言葉は強い。",
+    "「" + frag + "……」の書き出し、悪くない。「" + absWords[0] + "」のような言葉が、失敗を生き生きさせる。"]));
+  else parts.push(pick([
+    "「" + frag + "……」という書き出しだな。悪くない。だが、まだ景色が見えない。具体的な言葉――ぐるぐる、永遠、元に戻る――そういう言葉で街を描くことだ。",
+    "まず言おう。「" + frag + "……」という発想自体は君らしい。だが言葉がまだ抽象的だ。読んだ者の頭に絵が浮かぶまで、具体的にするといい。"]));
   const weakest = [["kudaranasa", ax.kudaranasa], ["majime", ax.majime], ["yohaku", ax.yohaku], ["higai", ax.higai]].sort((a,b)=>a[1]-b[1])[0][0];
   if (res.total >= 75) parts.push("ほぼ文句なしだ。あえて言うなら、次はもっと静かに狂ってくれ。騒がずに外す失敗は、背筋が寒くなる。");
-  else if (weakest === "kudaranasa") parts.push("もっと高くするには、まず常識を外すことだ。失敗は、笑われてこそ始まる。ぐるぐる、永遠、元に戻る――そういう言葉に力がある。");
-  else if (weakest === "majime") parts.push("もっと高くするには、真面目さを足すことだ。本気で信じてこそ、失敗は輝く。条例、委員会、答申、数字。冗談のつもりの失敗は、ただの冗談だ。");
-  else if (weakest === "yohaku") parts.push("もっと高くするには、余白を消すことだ。この勝負では、余白を残すのは甘さになる。管理して、数えて、詰め込む。……私の美学とは逆だが、勝負は勝負だ。");
-  else parts.push("もっと高くするには、被害を広げることだ。街じゅうを巻き込め。全市民、予算、毎年、毎日。ただし、困らせるのと傷つけるのは違う。人は傷つけない。それが私の譲れない線だ。");
-  if (res.cliche) parts.push("ただし、その失敗は私が見たことがある。二番煎じは点にならない。自分の失敗を生きることだ。");
-  else if (f.gen >= 2) parts.push("計画に優しさがあるのは良いことだ。だがこの勝負では、それは失敗ではなく理想になってしまう。もう少しだけ、思い切ってくれ。");
-  else if (f.nums === 0 && res.total < 75) parts.push("数字がひとつもない。具体的な数字は、失敗を本物らしくする。予算、人数、回数。入れてみるといい。");
-  else if (f.contra === 0 && res.total < 55) parts.push("矛盾を同居させるといい。「節約のために全額使う」のような、真面目な矛盾だ。失敗の華はそこに咲く。");
-  else if (f.len < 40 && res.total < 75) parts.push("短い。もっと長く、本気で書くことだ。長さは誠実さの証になる。");
+  else if (weakest === "kudaranasa") parts.push("もっと高くするには、「" + theme + "」の仕組みそのものを狂わせることだ。回る、戻る、終わらない。終わらない仕組みは強い。……そして笑いながら、少し考えさせる。それが一番目だ。");
+  else if (weakest === "majime") parts.push(offWords.length
+    ? "もっと高くするには真面目さだ。「" + offWords.join("」「") + "」は入っている。良い。あとは数字と「必ず」「全て」だ。本気で信じてこそ、失敗は輝く。冗談のつもりの失敗は、ただの冗談だ。"
+    : "もっと高くするには真面目さだ。書式がまだ素朴だ。「条例を制定し、委員会を設置する」――この一文を足すだけで、失敗が急に本物らしくなる。本気の顔で外すことだ。");
+  else if (weakest === "yohaku") parts.push("もっと高くするには、余白を消すことだ。「24時間」「全て管理」「秒単位」――そういう言葉が効く。この勝負では余白を残すのは甘さになる。……私の美学とは逆だが、勝負は勝負だ。心が痛むがね。");
+  else parts.push(numMatch
+    ? "もっと高くするには被害の広さだ。「" + numMatch[0] + "」という数字はある。だが小さい。桁を上げろ。全市民、予算、毎年、毎日。規模は言葉で作るものだ。ただし、困らせるのと傷つけるのは違う。人は傷つけない。それが私の譲れない線だ。"
+    : "もっと高くするには被害の広さだ。誰が、どれだけ困るのかが見えない。被害は人数と範囲で書くものだ。全市民、毎年、予算の何割。……ただし、困らせるのと傷つけるのは違う。その線だけは守ってくれ。");
+  if (res.cliche) parts.push("ただし、その失敗は私が見たことがある。二番煎じは点にならない。自分の失敗を生きることだ。他人の失敗の真似は、誠実さに欠ける。");
+  else if (/(誠実|正直|嘘をつかない|嘘はつかない)/.test(t)) parts.push("嘘がないのは伝わった。私の基準の二番目だ。その誠実さは、点数以上に信用できる。");
+  else if (f.gen >= 2) parts.push("計画に優しさがあるのは良いことだ。だがこの勝負では、それは失敗ではなく理想になってしまう。優しさを捨てるな。ただ、もう少しだけ思い切って形を崩してくれ。");
+  else if (f.contra === 0 && res.total < 55) parts.push("矛盾を同居させるといい。「節約のために全額使う」のような、真面目な矛盾だ。失敗の華は、矛盾の真ん中に咲く。");
+  else if (f.len < 40 && res.total < 75) parts.push("短い。もっと長く、本気で書くことだ。長さは誠実さの証になる。手を抜いた失敗は、見抜かれる。");
   return parts.join(" ");
 }
-function planCard(label, mine, data, res){
+function planCard(label, mine, data, res, theme){
   const ax = res.axes;
   const row = (name, v) => `<div class="axis">${name}<span class="aval">${v}</span><div class="bar"><i data-w="${v*4}"></i></div></div>`;
   return `<div class="plan ${mine ? "mine" : ""}">
@@ -890,7 +909,7 @@ function planCard(label, mine, data, res){
       ${row("余白のなさ", ax.yohaku)}${row("被害の広さ", ax.higai)}
     </div>
     <div class="stamp">${bandOf(res.total).stamp}</div>
-    <div class="advice"><b>クルカジの添削</b><br>${adviceFor(data.text, res)}</div>
+    <div class="advice"><b>クルカジの添削</b><br>${adviceFor(data.text, res, theme)}</div>
   </div>`;
 }
 function countUp(el, target){
@@ -908,8 +927,8 @@ function reveal(){
   history.push({theme: themes[round].name, mine: rMine.total, opp: rOpp.total});
   roundsData.push({theme: themes[round].name, mineText: ansMine.text, oppText: ansOpp.text, mineRes: rMine, oppRes: rOpp});
   $("reveal-plans").innerHTML =
-    planCard("あなた（" + myName + "）", true, ansMine, rMine) +
-    planCard("相手（" + oppName + "）", false, ansOpp, rOpp);
+    planCard("あなた（" + myName + "）", true, ansMine, rMine, themes[round].name) +
+    planCard("相手（" + oppName + "）", false, ansOpp, rOpp, themes[round].name);
   document.querySelectorAll("#reveal-plans .num").forEach(el => countUp(el, +el.dataset.count));
   setTimeout(()=>{ document.querySelectorAll("#reveal-plans .bar i").forEach(i => i.style.width = i.dataset.w + "%"); }, 60);
   setTimeout(()=>{ document.querySelectorAll("#reveal-plans .stamp").forEach((s,i) => {
