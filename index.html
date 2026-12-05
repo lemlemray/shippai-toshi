@@ -897,6 +897,62 @@ function adviceFor(text, res, theme){
   else if (f.len < 40 && res.total < 75) parts.push("短い。もっと長く、本気で書くことだ。長さは誠実さの証になる。手を抜いた失敗は、見抜かれる。");
   return parts.join(" ");
 }
+const READINGS = [
+  [/猫|ねこ/, ["猫がいる計画だ。猫は、計画の都合では動かない。自由で、気まぐれで、それでいて街の片隅に確かにいる。……そういう存在を無事に置ける街は、優しい街だ。", "猫の話だ。猫は評価も効率も気にしない。ただ日向で眠る。その姿勢こそ、自由というものだ。"]],
+  [/回る|回転|ループ|戻って|帰って|堂々巡り|一周|ぐるぐる/, ["堂々巡りの計画だ。だが考えてみてくれ。人生もまた、堂々巡りの連続ではないか。同じ場所に戻ることを、人は成長と呼ぶこともある。……その巡り方に、この計画の味がある。", "元に戻る仕組みだ。無駄に見える。だが、戻る場所があるというのは、生きることの安心でもある。"]],
+  [/無料|タダ|ただ/, ["「無料」という言葉がある。お金が消えると、別の価値が見えてくる。……数値では測れない価値の話だ。私はそこに目が行く。", "お金をなくした街の話だ。値段のつかないものは、消えたように見えて、実は一番残る。"]],
+  [/億|兆|全額|予算の/, ["お金の桁が大きい。お金は人を狂わせも、救いもする。……その使い道に嘘がないか。私はそこを見ている。派手さの奥の誠実さだ。", "大金の話だ。金額は嘘をつくのが上手い。だからこそ、その奥にある本音を読む。"]],
+  [/市長|権力|独裁|銅像/, ["権力の話だ。権力は、自分を太らせるためにあるのではない。……この計画の先で一番困るのは誰か。想像してみてくれ。それが私の基準の一番目だ。", "市長という存在をどう扱ったか。権力を笑える街は、まだ自由だ。笑えなくなったら、おしまいだ。"]],
+  [/監視|管理|センサー|数え|取り締ま/, ["管理の話だ。管理される安心と、管理される窮屈は紙一重だ。……自由とは何か。この計画は、それを問い直している。私はその問いが好きだ。", "数えられ、管理される街の話だ。数値で測れるものは安心だ。だが、測れないもの――夕暮れの美しさのような――は、どこへ行く。"]],
+  [/効率|最速|最短|秒単位|24時間|分刻み/, ["効率の話だ。速さは正義か。……目的もなく過ごす時間にこそ、人生の半分がある。私はそう思っている。この計画は、その半分をどうした。", "急がせる計画だ。急ぐこと自体は悪くない。だが、全員が走り続ける街に、誰が腰を下ろす場所があるのか。"]],
+  [/全市民|全員|全世帯|市内全/, ["全員が巻き込まれている。誰も置いていかれていない。……平等の失敗というのは案外むずかしい。誰もが少しずつ困る街は、誰もが少しずつ声をかけ合う街でもある。", "街じゅうを巻き込む計画だ。規模の大きさの奥で、人と人がどう出会い直すか。都市とは、人間の協力の結晶だからな。"]],
+  [/川|海|山|森|自然|緑/, ["自然が出てきた。街は自然の中にある。人間の都合だけで作り替えるものではない。……その敬意が、この計画にはあるか。私は見ている。", "川や緑の話だ。自然は、効率では動かない。季節の速度でしか動かない。その速度を認めるかどうかが、計画の品格だ。"]],
+  [/歴史|伝統|昔から|古い/, ["歴史の話だ。街は一日にして成らず。過去を消すのは簡単だが、消した後に残るのは空白だ。……空白は、余白とは違う。", "伝統をどう壊したか。壊し方にも作法がある。敬意のある壊し方と、ない壊し方だ。"]],
+  [/子供|子ども|児童|生徒|給食|学校/, ["子供が出てきた。子供は街の未来そのものだ。……その子らが大きくなったとき、この計画をどう語り継ぐか。想像してみてくれ。未来への想像力は、優しさだ。", "学校の話だ。学ぶ場所をどう失敗させたか。……子供の時間は、大人の効率では測れない。"]],
+  [/高齢|老人|介護|敬老/, ["老いの話だ。老いることは、誰の身にも起きる。……弱さに寄り添えるかどうかは、街の品格だ。この計画の品格を、私は見ている。", "高齢者の話だ。速さの街は、遅い人を置いていく。……置いていかれた人の場所が、この計画にはあるか。"]],
+  [/祭り|花火|踊り|イベント/, ["祭りの話だ。祭りは効率の正反対にある。無駄で、騒がしくて、だからこそ人が集まる。……その無駄をどう壊したか。壊し方に、その人の生き方が出る。", "祝祭の話だ。人は、役に立たないことを本気でやるとき、一番生き生きする。その本気をどう裏切ったか、だ。"]],
+  [/職員|働|残業|会議|窓口/, ["働く人の話だ。どんな計画の裏側にも、それを回す誰かの人生がある。……その人の時間もまた、計画の一部だ。忘れてはいけない。", "会議や窓口の話だ。仕組みの奥で、今日も誰かが頭を下げている。その姿を想像できるかどうかだ。"]],
+  [/嘘をつかない|誠実|正直/, ["嘘がない。それは私の基準の二番目だ。……誠実さは、失敗の形をしていても信用できる。この計画の芯は、まっすぐだ。", "正直な計画だ。正直であることは、格好悪いことではない。むしろ一番むずかしい。"]]
+];
+function readingOf(text){
+  const t = (text||"").replace(/\s+/g,"");
+  const h = hashStr(t);
+  for (const [re, lines] of READINGS){ if (re.test(t)) return lines[h % lines.length]; }
+  const frag = t.slice(0, 12);
+  return ["「" + frag + "……」という発想の奥にあるものを、考えていた。失敗の形は、その人の生き方の形だ。君はどう生きて、この形に辿り着いたのか。",
+          "この計画には、君の癖が出ている。……癖は、その人の正直さだ。誤魔化していない計画は、それだけで信用できる。"][h % 2];
+}
+function personaComment(text, res, theme){
+  const t = (text||"").replace(/\s+/g,"");
+  const ax = res.axes, f = res.feats;
+  const parts = [readingOf(t)];
+  const weakest = [["kudaranasa", ax.kudaranasa], ["majime", ax.majime], ["yohaku", ax.yohaku], ["higai", ax.higai]].sort((a,b)=>a[1]-b[1])[0][0];
+  if (res.total >= 75) parts.push("点の話をすると、ほぼ文句なしだ。あえて言うなら、次はもっと静かに狂ってくれ。");
+  else if (weakest === "kudaranasa") parts.push("点の話をすると、「" + theme + "」の仕組みそのものを狂わせるといい。回る、戻る、終わらない。終わらない仕組みは強い。");
+  else if (weakest === "majime") parts.push("点の話をすると、真面目さが足りない。本気で信じてこそ失敗は輝く。条例、委員会、数字。冗談のつもりの失敗は、ただの冗談だ。");
+  else if (weakest === "yohaku") parts.push("点の話をすると、余白を消すといい。この勝負では、余白を残すのは甘さになる。……私の美学とは逆だが、勝負は勝負だ。");
+  else parts.push("点の話をすると、被害を広げるといい。全市民、予算、毎年、毎日。ただし、困らせるのと傷つけるのは違う。人は傷つけない。それが私の譲れない線だ。");
+  if (res.cliche) parts.push("ただし、その失敗は私が見たことがある。二番煎じは点にならない。自分の失敗を生きることだ。");
+  else if (f.gen >= 2 && res.total < 55) parts.push("優しさが見える。それは良いことだ。だがこの勝負では、理想の形のままでは点にならない。優しさを捨てずに、形だけ崩してくれ。");
+  return parts.join(" ");
+}
+function duelComment(){
+  const wMine = myTotal >= 0 && (roundsData.length ? (roundsData[roundsData.length-1].mineRes.total >= roundsData[roundsData.length-1].oppRes.total) : true);
+  const rd = roundsData[roundsData.length-1];
+  if (!rd) return "";
+  const wRes = wMine ? rd.mineRes : rd.oppRes, lRes = wMine ? rd.oppRes : rd.mineRes;
+  const wName = wMine ? myName : oppName, lName = wMine ? oppName : myName;
+  const wText = wMine ? rd.mineText : rd.oppText, lText = wMine ? rd.oppText : rd.mineText;
+  const diffs = ["kudaranasa","majime","yohaku","higai"].map(k => [k, wRes.axes[k] - lRes.axes[k]]).sort((a,b)=>b[1]-a[1]);
+  const AXJP = {kudaranasa:"くだらなさ", majime:"真面目さ", yohaku:"余白のなさ", higai:"被害の広さ"};
+  const h = hashStr(wText + lText);
+  const close = [
+    "勝敗はついた。だが二人とも、自分を偽らなかった。それが一番大事なことだ。",
+    "点差は、失敗の質の差だ。……だが測れない部分で、相手もまた光っていた。私は両方を見ている。",
+    "今日の勝敗は、紙一重のところもあった。失敗の質は点数だけでは測れない。測れないからこそ、面白い。"
+  ][h % 3];
+  return wName + "の計画は、" + AXJP[diffs[0][0]] + "で" + lName + "を上回った。" + readingOf(lText) + "……だが今日は、" + wName + "の失敗のほうが深かった。" + close;
+}
 function planCard(label, mine, data, res, theme){
   const ax = res.axes;
   const row = (name, v) => `<div class="axis">${name}<span class="aval">${v}</span><div class="bar"><i data-w="${v*4}"></i></div></div>`;
@@ -909,7 +965,7 @@ function planCard(label, mine, data, res, theme){
       ${row("余白のなさ", ax.yohaku)}${row("被害の広さ", ax.higai)}
     </div>
     <div class="stamp">${bandOf(res.total).stamp}</div>
-    <div class="advice"><b>クルカジの添削</b><br>${adviceFor(data.text, res, theme)}</div>
+    <div class="advice"><b>クルカジの講評</b><br>${personaComment(data.text, res, theme)}</div>
   </div>`;
 }
 function countUp(el, target){
@@ -938,7 +994,7 @@ function reveal(){
   }); }, 1000);
   const winnerRes = rMine.total >= rOpp.total ? rMine : rOpp;
   const winnerText = rMine.total >= rOpp.total ? ansMine.text : ansOpp.text;
-  $("bubble-reveal").textContent = judgeComment(winnerText, winnerRes);
+  $("bubble-reveal").textContent = duelComment();
   const rj = $("judge-reveal");
   rj.classList.remove("celebrate","think");
   const sw = rj.querySelector(".sweatdrop"), sp = rj.querySelector(".sparkles");
