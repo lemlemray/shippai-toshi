@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>失敗した都市計画</title>
+<script src="https://unpkg.com/mqtt@5.3.5/dist/mqtt.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --ink:#1d2433; --paper:#f7f2e4; --paper2:#efe6cf; --accent:#e8532f;
+    --blue:#2456c8; --mikan:#f59a23; --gold:#d9a441; --good:#2e9e6b;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    color:var(--ink); overflow-x:hidden;
+    background:
+      radial-gradient(1200px 500px at 80% -10%, #2b3f6e 0%, transparent 60%),
+      radial-gradient(900px 500px at 10% 110%, #43356e 0%, transparent 55%),
+      linear-gradient(180deg,#131a2e 0%, #1b2748 55%, #24355f 100%);
+    min-height:100%;
+  }
+  /* 市のシルエット */
+  .cityline{ position:fixed; left:0; right:0; bottom:0; height:120px; pointer-events:none; opacity:.5; z-index:0;
+    background:
+      linear-gradient(0deg, #0b1020 62%, transparent 62%),
+      repeating-linear-gradient(90deg, #0b1020 0 46px, transparent 46px 70px);
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 30%);
+            mask-image:linear-gradient(180deg,transparent,#000 30%);
+  }
+  .stars{ position:fixed; inset:0; pointer-events:none; z-index:0; opacity:.7;
+    background-image:radial-gradient(2px 2px at 12% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1.6px 1.6px at 68% 12%, #fff 50%, transparent 51%),
+      radial-gradient(1.8px 1.8px at 84% 34%, #ffe9a8 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 38% 8%, #fff 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 52% 28%, #fff 50%, transparent 51%);
+  }
+  .wrap{ position:relative; z-index:1; max-width:560px; margin:0 auto; padding:18px 14px 60px; }
+  .screen{ display:none; }
+  .screen.on{ display:block; animation:fadeUp .45s ease both; }
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:none;} }
+
+  /* タイトル */
+  .titlebox{ text-align:center; margin-top:8px; }
+  .kicker{ display:inline-block; background:var(--accent); color:#fff; font-weight:800; letter-spacing:.14em;
+    font-size:12px; padding:5px 14px; border-radius:999px; box-shadow:0 3px 0 #a83a1e; transform:rotate(-2deg); }
+  h1.title{ margin-top:12px; font-size:42px; line-height:1.15; color:#fff; font-weight:900; letter-spacing:.02em;
+    text-shadow:0 3px 0 #0b1020, 0 8px 24px rgba(0,0,0,.45); }
+  h1.title .fail{ color:#ffb03a; display:inline-block; transform:rotate(-2.5deg); }
+  .subtitle{ color:#cdd8f5; font-size:13px; margin-top:8px; line-height:1.7; }
+
+  /* 審査員ステージ */
+  .stage{ display:flex; flex-direction:column; align-items:center; margin-top:6px; }
+  .judge{ width:170px; filter:drop-shadow(0 10px 14px rgba(0,0,0,.4)); animation:bob 3.2s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{ transform:translateY(0) rotate(-.6deg);} 50%{ transform:translateY(-6px) rotate(.6deg);} }
+  .judge.think{ animation:think .5s ease-in-out infinite; }
+  @keyframes think{ 0%,100%{ transform:rotate(-2.4deg);} 50%{ transform:rotate(2.4deg);} }
+  .judge.celebrate{ animation:celeb .45s ease-in-out infinite; }
+  @keyframes celeb{ 0%,100%{ transform:translateY(0) scale(1);} 50%{ transform:translateY(-12px) scale(1.04);} }
+  .bubble{ position:relative; background:#fff; border:3px solid var(--ink); border-radius:16px;
+    padding:10px 14px; font-size:14px; line-height:1.65; max-width:430px; margin-top:10px;
+    box-shadow:0 4px 0 rgba(0,0,0,.35); min-height:52px; }
+  .bubble::before{ content:""; position:absolute; top:-13px; left:50%; margin-left:-9px;
+    border:9px solid transparent; border-bottom:10px solid var(--ink); border-top:0; }
+  .bubble::after{ content:""; position:absolute; top:-6px; left:50%; margin-left:-6px;
+    border:6px solid transparent; border-bottom:8px solid #fff; border-top:0; }
+  .bubble .who{ display:block; font-size:11px; font-weight:800; color:var(--accent); letter-spacing:.1em; margin-bottom:2px; }
+
+  /* カード・フォーム */
+  .card{ background:var(--paper); border:3px solid var(--ink); border-radius:18px; padding:16px;
+    box-shadow:0 6px 0 rgba(0,0,0,.35); margin-top:16px; }
+  .card h2{ font-size:16px; margin-bottom:10px; letter-spacing:.04em; }
+  label.flabel{ display:block; font-size:12px; font-weight:800; color:#5a6376; margin:10px 0 5px; letter-spacing:.08em; }
+  input[type=text]{ width:100%; font-size:17px; padding:12px 13px; border:2.5px solid var(--ink); border-radius:12px;
+    background:#fff; font-family:inherit; outline:none; }
+  input[type=text]:focus{ border-color:var(--blue); box-shadow:0 0 0 3px rgba(36,86,200,.25); }
+  textarea{ width:100%; font-size:16px; padding:12px 13px; border:2.5px solid var(--ink); border-radius:12px;
+    background:#fff; font-family:inherit; outline:none; resize:none; line-height:1.6; }
+  textarea:focus{ border-color:var(--blue); box-shadow:0 0 0 3px rgba(36,86,200,.25); }
+  .btn{ display:block; width:100%; border:3px solid var(--ink); border-radius:14px; padding:13px 10px;
+    font-size:16px; font-weight:900; font-family:inherit; cursor:pointer; margin-top:12px;
+    box-shadow:0 5px 0 var(--ink); transition:transform .06s, box-shadow .06s; letter-spacing:.05em; }
+  .btn:active{ transform:translateY(4px); box-shadow:0 1px 0 var(--ink); }
+  .btn.primary{ background:var(--accent); color:#fff; }
+  .btn.blue{ background:var(--blue); color:#fff; }
+  .btn.ghost{ background:#fff; color:var(--ink); }
+  .btn:disabled{ opacity:.45; pointer-events:none; }
+  .row2{ display:flex; gap:10px; } .row2 .btn{ margin-top:12px; }
+  .status{ text-align:center; font-size:13px; color:#cdd8f5; margin-top:12px; min-height:20px; line-height:1.6; }
+  .status b{ color:#ffd97a; }
+  .roomcode{ font-size:30px; font-weight:900; letter-spacing:.35em; text-align:center; background:#fff;
+    border:3px dashed var(--ink); border-radius:12px; padding:8px 0 8px .35em; margin-top:6px; }
+  .hint{ font-size:12px; color:#7c8499; line-height:1.7; margin-top:8px; }
+  .err{ color:#ff9a86; font-size:13px; text-align:center; min-height:18px; margin-top:6px; }
+
+  /* 対戦画面 */
+  .topbar{ display:flex; justify-content:space-between; align-items:center; color:#fff; margin-top:2px; }
+  .roundtag{ background:#fff; color:var(--ink); border:2.5px solid var(--ink); font-weight:900; font-size:13px;
+    padding:4px 12px; border-radius:999px; box-shadow:0 3px 0 rgba(0,0,0,.4); }
+  .scoretag{ font-size:13px; font-weight:800; color:#ffd97a; }
+  .theme{ text-align:center; margin-top:14px; }
+  .theme .tlabel{ color:#9fb2dd; font-size:12px; font-weight:800; letter-spacing:.22em; }
+  .theme .tname{ color:#fff; font-size:30px; font-weight:900; margin-top:4px; text-shadow:0 3px 0 #0b1020; }
+  .theme .tdesc{ color:#cdd8f5; font-size:13px; margin-top:6px; line-height:1.7; }
+  .charcount{ text-align:right; font-size:12px; color:#7c8499; margin-top:4px; }
+  .samplebox{ background:var(--paper2); border:2px dashed #b6a87f; border-radius:12px; padding:10px 12px;
+    font-size:12.5px; line-height:1.8; color:#6b6248; margin-top:10px; }
+  .waiting{ text-align:center; color:#fff; padding:26px 0 8px; }
+  .waiting .dots::after{ content:""; animation:dots 1.2s steps(4) infinite; }
+  @keyframes dots{ 0%{content:"";} 25%{content:"・";} 50%{content:"・・";} 75%{content:"・・・";} }
+
+  /* 採点結果 */
+  .plan{ background:#fff; border:3px solid var(--ink); border-radius:16px; padding:13px 14px; margin-top:14px;
+    box-shadow:0 5px 0 rgba(0,0,0,.3); position:relative; }
+  .plan .pname{ font-size:12px; font-weight:900; letter-spacing:.08em; color:var(--blue); }
+  .plan.mine .pname{ color:var(--accent); }
+  .plan .ptext{ font-size:16.5px; line-height:1.65; margin-top:4px; font-weight:700; }
+  .plan .ptotal{ position:absolute; top:10px; right:12px; text-align:right; }
+  .plan .ptotal .num{ font-size:30px; font-weight:900; color:var(--accent); line-height:1; }
+  .plan .ptotal .unit{ font-size:10px; font-weight:800; color:#8a92a5; letter-spacing:.1em; }
+  .axes{ margin-top:10px; display:grid; grid-template-columns:1fr 1fr; gap:6px 14px; }
+  .axis{ font-size:11.5px; font-weight:800; color:#5a6376; }
+  .axis .bar{ height:9px; background:#e7e0cb; border:2px solid var(--ink); border-radius:99px; overflow:hidden; margin-top:3px; }
+  .axis .bar i{ display:block; height:100%; width:0%; background:linear-gradient(90deg,#ffb03a,#e8532f); transition:width .8s cubic-bezier(.2,.9,.3,1); }
+  .axis .aval{ float:right; color:var(--ink); }
+  .stamp{ position:absolute; right:10px; bottom:10px; font-weight:900; color:var(--accent);
+    border:3.5px solid var(--accent); border-radius:8px; padding:2px 10px; font-size:16px; letter-spacing:.12em;
+    transform:rotate(-11deg) scale(3); opacity:0; background:rgba(255,255,255,.82); }
+  .stamp.hit{ animation:stampIn .35s cubic-bezier(.2,2.2,.4,1) forwards; }
+  @keyframes stampIn{ to{ transform:rotate(-11deg) scale(1); opacity:1; } }
+  .stamp.legend{ color:#fff; background:var(--accent); border-color:#a83a1e; }
+  .vsline{ text-align:center; color:#ffd97a; font-weight:900; font-size:15px; margin-top:14px; letter-spacing:.06em; min-height:22px; }
+  #confetti{ position:fixed; inset:0; pointer-events:none; z-index:50; }
+
+  /* 最終結果 */
+  .finalrank{ text-align:center; color:#fff; margin-top:10px; }
+  .finalrank .crown{ font-size:44px; }
+  .finalrank .winner{ font-size:26px; font-weight:900; margin-top:4px; text-shadow:0 3px 0 #0b1020; }
+  .finaltable{ width:100%; border-collapse:collapse; margin-top:6px; font-size:14px; }
+  .finaltable td{ padding:8px 6px; border-bottom:2px dashed #cfc39e; }
+  .finaltable td:last-child{ text-align:right; font-weight:900; }
+  .foot{ text-align:center; color:#8fa0c8; font-size:11px; margin-top:26px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="stars"></div><div class="cityline"></div>
+<canvas id="confetti"></canvas>
+<div class="wrap">
+
+  <!-- ホーム -->
+  <section id="scr-home" class="screen on">
+    <div class="titlebox">
+      <span class="kicker">イグノーベル都市賞 選考会場</span>
+      <h1 class="title"><span class="fail">失敗</span>した<br>都市計画</h1>
+      <p class="subtitle">お題に沿って「見事に失敗した都市計画」を出し合う、2台のスマホ対戦ゲーム。<br>審査員は、あの男――ペルソナクルカジ。</p>
+    </div>
+    <div class="stage">
+      <div class="judge" id="judge-home"></div>
+      <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-home">失敗とは何か。……考えたことがあるかね。私は毎日考えている。さあ、君の失敗を見せてくれ。</span></div>
+    </div>
+    <div class="card">
+      <label class="flabel">あなたの市長名</label>
+      <input type="text" id="inp-name" maxlength="10" placeholder="例：しくじり市長">
+      <div class="row2">
+        <button class="btn primary" id="btn-create">部屋を作る</button>
+        <button class="btn blue" id="btn-practice">1人で練習</button>
+      </div>
+      <label class="flabel">部屋コードで参加</label>
+      <input type="text" id="inp-room" maxlength="4" placeholder="4文字のコード" style="text-transform:uppercase; letter-spacing:.3em; text-align:center; font-weight:900;">
+      <button class="btn ghost" id="btn-join">部屋に入る</button>
+      <div class="err" id="home-err"></div>
+      <p class="hint">2台のスマホで同じ部屋コードを使うと対戦できます。相手が部屋を作ったら、コードを聞いて「部屋に入る」を押してください。「1人で練習」は、クルカジ秘書のミカン市長（bot）が相手をします。</p>
+    </div>
+    <p class="status" id="home-status"></p>
+    <p class="foot">失敗した都市計画 ― SHIPPAI TOSHI KEIKAKU<br>審査基準：まず笑えて、それから考えさせられること。</p>
+  </section>
+
+  <!-- 待機 -->
+  <section id="scr-lobby" class="screen">
+    <div class="titlebox">
+      <span class="kicker">選考会場に入りました</span>
+      <h1 class="title" style="font-size:30px;">対戦相手を<br>待っています</h1>
+    </div>
+    <div class="card">
+      <label class="flabel">部屋コード（相手に伝えてください）</label>
+      <div class="roomcode" id="lobby-code">----</div>
+      <p class="hint">相手がこのコードで入室すると、自動で選考が始まります。</p>
+    </div>
+    <div class="stage">
+      <div class="judge think" id="judge-lobby"></div>
+      <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span>待つことも都市計画のうちだ。……いや、待たせすぎは立派な失敗だがね。</div>
+    </div>
+    <p class="status" id="lobby-status">接続中…</p>
+    <button class="btn ghost" id="btn-leave">やめる</button>
+  </section>
+
+  <!-- 対戦 -->
+  <section id="scr-game" class="screen">
+    <div class="topbar">
+      <span class="roundtag" id="g-round">第1ラウンド</span>
+      <span class="scoretag" id="g-score">あなた 0 ― 0 相手</span>
+    </div>
+    <div class="theme">
+      <div class="tlabel">今回のお題</div>
+      <div class="tname" id="g-theme">道路計画</div>
+      <div class="tdesc" id="g-tdesc"></div>
+    </div>
+
+    <div id="g-input-area">
+      <div class="card">
+        <h2>あなたの失敗計画</h2>
+        <textarea id="inp-plan" rows="3" maxlength="80" placeholder="ここに失敗した都市計画を書く（80字まで）"></textarea>
+        <div class="charcount"><span id="cc">0</span> / 80字</div>
+        <div class="samplebox" id="g-sample"></div>
+        <button class="btn primary" id="btn-submit">これで提出する</button>
+      </div>
+      <div class="stage">
+        <div class="judge" id="judge-game" style="width:120px;"></div>
+        <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-game">真面目な顔で、とんでもないことを書くんだ。それが失敗の作法だ。</span></div>
+      </div>
+    </div>
+
+    <div id="g-wait" class="waiting" style="display:none;">
+      <p style="font-size:17px; font-weight:800;">提出済み。相手の計画を待っています<span class="dots"></span></p>
+      <p style="font-size:12.5px; color:#9fb2dd; margin-top:8px;">クルカジが蜜柑を磨きながら待っています。</p>
+    </div>
+
+    <div id="g-reveal" style="display:none;">
+      <div class="stage">
+        <div class="judge" id="judge-reveal" style="width:150px;"></div>
+        <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-reveal">審査する。</span></div>
+      </div>
+      <div id="reveal-plans"></div>
+      <p class="vsline" id="vs-line"></p>
+      <button class="btn primary" id="btn-next">次のラウンドへ</button>
+      <p class="status" id="next-status"></p>
+    </div>
+  </section>
+
+  <!-- 最終結果 -->
+  <section id="scr-final" class="screen">
+    <div class="finalrank">
+      <div class="crown">👑</div>
+      <p style="color:#9fb2dd; font-size:12px; font-weight:800; letter-spacing:.22em;">伝説の失敗市長は</p>
+      <p class="winner" id="f-winner">―</p>
+    </div>
+    <div class="stage">
+      <div class="judge" id="judge-final"></div>
+      <div class="bubble"><span class="who">審査員 ペルソナクルカジ</span><span id="bubble-final"></span></div>
+    </div>
+    <div class="card">
+      <h2>最終成績</h2>
+      <table class="finaltable" id="f-table"></table>
+    </div>
+    <button class="btn primary" id="btn-again">タイトルに戻る</button>
+  </section>
+
+</div>
+<script>
+/* ============ 審査員ペルソナクルカジ（SVG） ============ */
+const JUDGE_SVG = `
+<svg viewBox="0 0 200 252" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ペルソナクルカジ">
+  <defs>
+    <radialGradient id="mk" cx="38%" cy="32%" r="80%">
+      <stop offset="0%" stop-color="#ffc46b"/><stop offset="55%" stop-color="#f59a23"/><stop offset="100%" stop-color="#e07f12"/>
+    </radialGradient>
+  </defs>
+  <!-- 脚 -->
+  <rect x="76" y="196" width="19" height="34" rx="7" fill="#1d46a8"/>
+  <rect x="105" y="196" width="19" height="34" rx="7" fill="#1d46a8"/>
+  <ellipse cx="83" cy="234" rx="15" ry="7" fill="#23283b"/>
+  <ellipse cx="117" cy="234" rx="15" ry="7" fill="#23283b"/>
+  <!-- 腕 -->
+  <rect x="38" y="128" width="17" height="62" rx="8.5" fill="#2456c8" transform="rotate(7 46 128)"/>
+  <rect x="145" y="128" width="17" height="62" rx="8.5" fill="#2456c8" transform="rotate(-7 154 128)"/>
+  <circle cx="42" cy="192" r="8.5" fill="#f7b267"/>
+  <circle cx="158" cy="192" r="8.5" fill="#f7b267"/>
+  <!-- 体：ブルーのつなぎ -->
+  <path d="M62 118 Q100 104 138 118 L146 178 Q147 202 122 204 L78 204 Q53 202 54 178 Z" fill="#2456c8"/>
+  <path d="M62 118 Q100 104 138 118 L139 132 Q100 120 61 132 Z" fill="#1d46a8"/>
+  <line x1="100" y1="124" x2="100" y2="200" stroke="#16367f" stroke-width="4"/>
+  <circle cx="100" cy="140" r="2.6" fill="#ffd97a"/><circle cx="100" cy="158" r="2.6" fill="#ffd97a"/><circle cx="100" cy="176" r="2.6" fill="#ffd97a"/>
+  <rect x="66" y="150" width="20" height="14" rx="3" fill="#1d46a8"/>
+  <rect x="114" y="150" width="20" height="14" rx="3" fill="#1d46a8"/>
+  <path d="M84 112 L100 126 L116 112 L108 106 L100 113 L92 106 Z" fill="#f7f2e4"/>
+  <!-- 頭：大きな蜜柑 -->
+  <rect x="95" y="2" width="10" height="14" rx="4" fill="#7a4a21"/>
+  <ellipse cx="122" cy="10" rx="17" ry="8" fill="#3f9e4d" transform="rotate(-18 122 10)"/>
+  <circle cx="100" cy="60" r="48" fill="url(#mk)"/>
+  <circle cx="100" cy="60" r="48" fill="none" stroke="#d97a10" stroke-width="2" opacity=".5"/>
+  <circle cx="76" cy="88" r="7" fill="#ffb03a" opacity=".55"/>
+  <circle cx="124" cy="88" r="7" fill="#ffb03a" opacity=".55"/>
+  <!-- 眉と目：物憂げな半眼 -->
+  <line x1="70" y1="50" x2="90" y2="52" stroke="#8a5a13" stroke-width="3.4" stroke-linecap="round"/>
+  <line x1="110" y1="52" x2="130" y2="50" stroke="#8a5a13" stroke-width="3.4" stroke-linecap="round"/>
+  <ellipse cx="80" cy="62" rx="6.4" ry="5" fill="#26221c"/>
+  <ellipse cx="120" cy="62" rx="6.4" ry="5" fill="#26221c"/>
+  <path d="M72 56 Q80 51 88 56" stroke="#d97a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M112 56 Q120 51 128 56" stroke="#d97a10" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- 口：小さな一文字 -->
+  <line x1="91" y1="82" x2="109" y2="82" stroke="#8a5a13" stroke-width="3.4" stroke-linecap="round"/>
+  <!-- 汗（低得点で表示） -->
+  <path class="sweatdrop" d="M152 44 q7 11 0 16 q-7 -5 0 -16" fill="#7ec8ff" opacity="0"/>
+  <!-- きらめき（高得点で表示） -->
+  <g class="sparkles" opacity="0" fill="#ffd93a">
+    <path d="M30 30 l2.6 6.4 6.4 2.6 -6.4 2.6 -2.6 6.4 -2.6 -6.4 -6.4 -2.6 6.4 -2.6 Z"/>
+    <path d="M166 74 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 Z"/>
+  </g>
+</svg>`;
+document.querySelectorAll(".judge").forEach(el => el.innerHTML = JUDGE_SVG);
+
+/* ============ ENGINE START ============ */
+/* ペルソナクルカジ採点エンジン ― 両端末で同じ計算をする決定的関数 */
+const LEX = {
+  absurd: ["ぐるぐる","回る","回転","戻って","戻る","帰って","帰る","ループ","迷路","円形","丸い","逆さま","浮く","飛ぶ","踊る","歌う","寝る","叫ぶ","泳ぐ","滑る","螺旋","らせん","無限","永遠","毎日","毎朝","毎晩","タダ","無料","全額","没収","ランダム","くじ","じゃんけん","占い","気分","ノリ","勢い","なんとなく","謎","巨大","特大","極小","透明","光る","鳴る","揺れる","直進","一周","輪","蛇行","ジグザグ","工事中","未完成","完成しない","終わらない","ひとつもな","同じ場所","元に戻","振り出し","堂々巡り","永遠に","たらい回し","行ったり来たり","往復","迷子","一方通行","コイントス","サイコロ"],
+  official: ["条例","計画","推進","整備","実施","予算","委員会","検討","事業","施策","導入","設置","義務","禁止","指定","特区","モデル地区","ワーキンググループ","有識者","答申","議会","承認","交付金","補助金","税金","公共","都市計画","マスタープラン","ビジョン","戦略","改革","創出","拠点","連携","活性化","基本方針","指針","ガイドライン","推進室","対策本部","制定","制度","体系","実証"],
+  conviction: ["必ず","絶対","徹底","断行","全て","すべて","一切","完全","100%","１００％"],
+  efficiency: ["効率","最短","最速","24時間","詰め込","有効活用","無駄をなく","無駄ゼロ","管理","監視","カウント","数値目標","KPI","費用対効果","生産性","最適化","自動化","一元化","集約","廃止","撤去","全面禁止","取り締ま","罰金","罰則","並ばせ","急がせ","秒単位","分刻み"],
+  scale: ["全市民","全世帯","全員","全職員","全校","全店","市内全","予算","億","兆","万円","％","%","割","倍","日本一","世界初","全国","未来","100年","永久","税金","給料","給与","市長","市民全員","毎年","毎月","毎日"],
+  gentle: ["ゆっくり","のんびり","余白","余韻","ぼんやり","散歩","昼寝","川辺","夕暮れ","光","風","猫","ねこ","本を読む","腰を下ろ","何もしない","休む","休憩","ベンチ","木陰","せせらぎ"],
+  contra: [["直進","戻"],["節約","全額"],["増税","無料"],["静か","大音量"],["最短","遠回り"],["安全","自己責任"],["増やす","ゼロ"],["速く","ゆっくり"],["無料","有料"],["集める","捨てる"],["開く","閉じる"],["増築","解体"],["効率","のんびり"],["計画","行き当たりばったり"],["便利","不便"]]
+};
+const CLICHE = [
+  {re:/給料.*予算.*5割|給料.*予算.*五割|予算の5割.*給料|予算の五割.*給料/, why:"市長の給料ネタ"},
+  {re:/直進.*(戻|帰)|道.*(ぐるぐる|ループ)/, why:"ぐるぐる道路ネタ"}
+];
+function countHits(t, list){ let n=0; for(const w of list){ let i=0; while((i=t.indexOf(w,i))>=0){ n++; i+=w.length; } } return n; }
+function curve(x, k){ return Math.round(25*(1-Math.exp(-x/k))); }
+function hashStr(s){ let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0); }
+
+function scorePlan(raw){
+  const t = (raw||"").replace(/\s+/g,"");
+  const len = t.length;
+  const abs = countHits(t, LEX.absurd);
+  const off = countHits(t, LEX.official);
+  const con = countHits(t, LEX.conviction);
+  const eff = countHits(t, LEX.efficiency);
+  const scl = countHits(t, LEX.scale);
+  const gen = countHits(t, LEX.gentle);
+  const nums = (t.match(/[0-9０-９]+/g)||[]).length;
+  const bigNums = (t.match(/[0-9０-９]+\s*(億|兆|万|％|%|割|倍)/g)||[]).length;
+  let contra = 0; for(const p of LEX.contra){ if(t.includes(p[0]) && t.includes(p[1])) contra++; }
+  const clicheHit = CLICHE.find(c => c.re.test(t)) || null;
+
+  const axes = {
+    kudaranasa: Math.min(25, curve(abs + contra*1.2, 2.2)),
+    majime:     Math.min(25, curve(off + nums*0.8 + con*0.7, 2.6)),
+    yohaku:     Math.min(25, curve(eff*1.35 + con*0.4, 2.0)),
+    higai:      Math.min(25, curve(scl + bigNums*1.3, 2.2))
+  };
+  let total = axes.kudaranasa + axes.majime + axes.yohaku + axes.higai;
+  total += Math.min(6, contra*2);            /* 矛盾の同居は失敗の華 */
+  if (len >= 40) total += 4;                 /* 長く本気で書いた計画への敬意 */
+  if (len >= 60) total += 3;
+  if (gen >= 2) total -= 4;                  /* 優しすぎる計画は失敗が足りない */
+  if (clicheHit) total -= 10;                /* 見たことのある失敗 */
+  if (len < 10) total = Math.round(total * (0.45 + len*0.055));  /* 短すぎる計画は本気度不足 */
+  total = Math.max(0, Math.min(100, total));
+  return { axes, total, feats:{abs,off,con,eff,scl,gen,nums,bigNums,contra,len}, cliche: clicheHit ? clicheHit.why : null };
+}
+function bandOf(total){
+  if (total >= 90) return {stamp:"伝説級", legend:true};
+  if (total >= 75) return {stamp:"大失敗"};
+  if (total >= 55) return {stamp:"見事な失敗"};
+  if (total >= 30) return {stamp:"いい失敗"};
+  return {stamp:"失敗未満"};
+}
+function judgeComment(raw, res){
+  const t = (raw||"").replace(/\s+/g,"");
+  const h = hashStr(t);
+  const pick = arr => arr[h % arr.length];
+  if (/猫|ねこ/.test(t)) return "猫に触れたな。……加点したいところだが、審査は公正でなければならない。猫は無事だ。それだけで、この街は少し優しい。";
+  if (res.cliche) return "その失敗、私は見たことがある。失敗にも独創がいる。……だが、真似から始める誠実さは認めよう。次は君だけの失敗を。";
+  if (res.feats.gen >= 2 && res.total < 55) return "待ってくれ。それは失敗ではなく、理想のほうではないか。余白のある街は、私の故郷の夢だ。……お題を間違えていないか。";
+  if (/市長/.test(t) && /(給料|給与)/.test(t)) return "市長が潤い、市民が痩せる。誰かが傷ついていないか、私の基準の一番目はそれだ。……全員が少しずつ傷ついている。見事な失敗だ。";
+  if (/(嘘|隠|ごまかし|改ざん)/.test(t)) return "嘘のある計画は、失敗以前の問題だ。……とはいえ、嘘だと正直に書いてある分、誠実ではある。複雑だ。蜜柑が一つ欲しい。";
+  if (res.feats.yohaku >= 6 && res.axes.yohaku >= 18) return "余白がひとつもない。急がせて、数えて、管理して。……この街では、川辺で本を読む場所がない。それは豊かさの失敗だ。深い。";
+  if (res.axes.kudaranasa >= 18) return pick([
+    "まず笑えた。それが一番目だ。……そして考えさせられた。直進とは何か。人生とは何か。深い失敗だ。",
+    "くだらない。心からくだらない。だが、そのくだらなさに嘘がない。誠実なくだらなさは、芸術に近い。"]);
+  if (res.axes.majime >= 18) return pick([
+    "言い回しが実に真面目だ。委員会も答申も揃っている。真面目な顔でここまで外せるのは、才能だ。",
+    "書式は完璧だ。条例の香りがする。……内容だけが、静かに崩壊している。私はこういう失敗を待っていた。"]);
+  if (res.axes.higai >= 18) return "被害が広い。全市民が等しく巻き込まれている。平等な失敗というのは、案外むずかしい。……誰も幸せになっていないのに、誰も置いていかれていない。";
+  if (res.total >= 55) return "いい失敗だ。笑えて、考えさせられて、少し胸が痛い。その痛みが、この審査の本質だ。";
+  if (res.total >= 30) return "悪くない。だが、まだ優しすぎる。失敗は、もう少しだけ思い切っていい。自分を偽らずに、外すんだ。";
+  return "まだ失敗が足りない。怖がらなくていい。ここでは失敗が正義だ。……世界を少しでも優しくするために、まずは大胆に外してみよう。";
+}
+/* ============ ENGINE END ============ */
+
+const THEMES = [
+  {name:"道路計画", desc:"街の道をどうするか。失敗した計画をどうぞ。", sample:"例：すべての交差点をロータリーにし、出口は運に任せる条例を推進する。"},
+  {name:"市長の給与", desc:"市長の給料の決め方を、盛大に間違えてください。", sample:"例：市長の給料を、市のゆるキャラの人気投票で毎月決める制度を導入する。"},
+  {name:"ゴミ収集", desc:"ゴミの集め方で、街を混乱させてください。", sample:"例：ゴミ収集車を廃止し、各家庭が順番に街全体のゴミを預かる当番制を導入する。"},
+  {name:"駅前再開発", desc:"駅前を、誰も望まない方向へ開発してください。", sample:"例：駅前に巨大な観覧車を建て、改札はそのてっぺんに移設する計画を推進する。"},
+  {name:"公園整備", desc:"憩いの場を、憩えない場所にしてください。", sample:"例：公園のベンチを全て撤去し、代わりに立ったまま休める棒を設置する。"},
+  {name:"防災計画", desc:"いざという時に、まったく役に立たない計画を。", sample:"例：避難所を毎月ランダムに変更し、場所は当日まで秘密にする施策を実施する。"},
+  {name:"観光振興", desc:"観光客を呼びたいのに、遠ざける計画を。", sample:"例：観光名所の看板を全て撤去し、見つけた人だけが観光できる街を宣言する。"},
+  {name:"市役所庁舎", desc:"庁舎そのものを、失敗させてください。", sample:"例：市役所を迷路構造に改築し、窓口にたどり着いた市民から手続きを受け付ける。"},
+  {name:"図書館", desc:"静かな場所を、静かでなくしてください。", sample:"例：図書館の本を全て背の高さ順に並べ替え、探す楽しみを創出する事業を推進する。"},
+  {name:"祭り・イベント", desc:"街の祭りを、伝説の失敗にしてください。", sample:"例：花火大会の花火を全て昼間に打ち上げ、音だけを楽しむ祭りに改革する。"},
+  {name:"水道事業", desc:"水の供給で、街をざわつかせてください。", sample:"例：水道料金を節水できた順に高くする、頑張った人が損をする料金体系を導入する。"},
+  {name:"学校給食", desc:"給食の制度を、見事に外してください。", sample:"例：給食の献立を児童のじゃんけんで決め、負けたクラスは白米のみとする施策を実施する。"}
+];
+const BOT_BANK = {
+  "道路計画":["全ての道路を一方通行にし、向きは毎朝コイントスで決める条例を制定する。","渋滞解消のため、市内の信号を全て撤去し、譲り合いの精神に委ねる計画を推進する。","道路を全て坂に改修し、平らな場所をなくすことで市民の足腰を鍛える事業を実施する。"],
+  "市長の給与":["市長の給料を市の予算の3割とし、残りは市長の銅像の維持費に充てる条例を制定する。","市長の給与を出来高制にし、笑顔の数で査定する制度を導入する。ただし測定は自己申告とする。","市長の給料を地域通貨で支払い、市長だけが使えない店でのみ使えるようにする。"],
+  "ゴミ収集":["ゴミの収集を月1回に集約し、その日は市を挙げて祭りにする条例を推進する。","燃えるゴミと燃えないゴミの分類を廃止し、ゴミ自身の気持ちを尊重する制度を導入する。","ゴミ収集車の代わりに、訓練した鳩の群れで運ぶ実証事業を開始する。"],
+  "駅前再開発":["駅前広場を全面畑にし、通勤客は収穫してから出勤する街づくりを推進する。","駅ビルを回転式に改築し、出口の位置が毎日変わるランドマークを創出する。","駅前の噴水を温泉に変え、乗り換え客がつい入浴して遅刻する観光拠点とする。"],
+  "公園整備":["公園の利用を予約制にし、空を見るだけの枠も抽選とする管理計画を実施する。","公園の木を全て同じ高さに切り揃え、影の面積を平等にする整備事業を推進する。","公園に時計を100台設置し、時間の大切さを秒単位で訴える施策を導入する。"],
+  "防災計画":["避難訓練を抜き打ちで深夜に実施し、実戦形式の防災を徹底する計画を推進する。","ハザードマップを宝の地図風に改訂し、避難を冒険として楽しむ施策を導入する。","非常食の備蓄を全て高級缶詰にし、予算の6割を消費する備えを実施する。"],
+  "観光振興":["観光案内所を街の外れに移転し、たどり着くこと自体を観光とする事業を推進する。","市のPR動画を全編無音・無字幕とし、想像力に委ねる戦略を実施する。","観光客の入市に試験を課し、不合格者は市の歴史を学んでから再訪する制度を導入する。"],
+  "市役所庁舎":["庁舎の窓口を全て屋上に移し、市民の運動不足を解消する改革を推進する。","市役所の廊下を一方通行の迷路に改修し、職員の歩数を倍増させる計画を実施する。","庁舎をガラス張りにしすぎて、夏は温室になる省エネ逆行庁舎を建設する。"],
+  "図書館":["図書館の本の貸出を全面禁止し、眺めるだけの鑑賞型図書館に改革する条例を制定する。","静粛の代わりに朗読を義務化し、全員が声に出して読む図書館を創出する。","本の返却期限を1時間に短縮し、速読の街を宣言する施策を導入する。"],
+  "祭り・イベント":["盆踊りの輪を迷路状にし、出口で再会を喜ぶ新しい伝統を創出する計画を推進する。","祭りの屋台を全て移動式にし、常に歩きながら買う躍動感ある祭りを実施する。","カウントダウン花火を毎月開催し、特別感を薄めることで平穏を取り戻す施策を導入する。"],
+  "水道事業":["水道水に当番制を導入し、曜日ごとに地区を止めて節水意識を高める計画を推進する。","蛇口を全て足踏み式に替え、両手の自由と引き換えに集中力を養う整備を実施する。","水道料金の請求書を全世帯に俳句で送り、読み解けた世帯からだけ徴収する制度を毎月実施する。"],
+  "学校給食":["給食のメニューを50年分先まで固定し、伝統を守り抜く計画を推進する。","牛乳を全て温かいものに統一し、季節感をあえて消す給食改革を実施する。","給食当番を市長が週1回務め、その日は献立が市長の好物のみになる施策を導入する。"]
+};
+function seededThemes(code){
+  let h = hashStr(code); const idx = THEMES.map((_,i)=>i);
+  const rnd = () => { h = (Math.imul(h,1103515245)+12345) & 0x7fffffff; return h/0x7fffffff; };
+  for(let i=idx.length-1;i>0;i--){ const j = Math.floor(rnd()*(i+1)); [idx[i],idx[j]]=[idx[j],idx[i]]; }
+  return idx.slice(0,5).map(i=>THEMES[i]);
+}
+</script>
+<script>
+/* ============ ゲーム進行 ============ */
+const $ = id => document.getElementById(id);
+const screens = ["scr-home","scr-lobby","scr-game","scr-final"];
+function show(id){ screens.forEach(s => $(s).classList.toggle("on", s===id)); window.scrollTo(0,0); }
+
+let client = null, clientId = "sp" + Math.random().toString(36).slice(2,9);
+let mode = "online", roomCode = "", started = false, helloTimer = null;
+let myName = "", oppName = "", themes = [], round = 0;
+let myTotal = 0, oppTotal = 0, history = [];
+let ansMine = null, ansOpp = null, nextMine = false, nextOpp = false;
+
+const ROUND_LINES = [
+  "真面目な顔で、とんでもないことを書くんだ。それが失敗の作法だ。",
+  "数字を入れると、急に本物らしくなる。……本物らしく失敗するのが一番怖い。",
+  "余白を消し去る計画は、高く買う。心は痛むがね。",
+  "誰がどう傷つくのか、想像しながら書くといい。想像力は、優しさだ。",
+  "最終ラウンドだ。自分を偽らずに、外しきってくれ。"
+];
+function topic(){ return "shimazu/shippai/v1/" + roomCode; }
+function send(obj){ if(client) client.publish(topic(), JSON.stringify(Object.assign({from:clientId}, obj))); }
+
+function connect(code, isHost){
+  roomCode = code;
+  const brokers = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+  let bi = 0, settled = false;
+  $("home-status").textContent = "中継サーバーに接続しています…";
+  $("lobby-status").textContent = "中継サーバーに接続しています…";
+  function attempt(){
+    if (bi >= brokers.length){ $("home-err").textContent = "接続できませんでした。電波の良い場所でもう一度お試しください。"; show("scr-home"); return; }
+    const url = brokers[bi++];
+    let c;
+    try { c = mqtt.connect(url, {clientId: clientId + Math.random().toString(36).slice(2,5), connectTimeout: 7000, reconnectPeriod: 2000}); }
+    catch(e){ attempt(); return; }
+    const failTimer = setTimeout(()=>{ if(!settled){ try{c.end(true);}catch(e){} attempt(); } }, 8000);
+    c.on("connect", () => {
+      if (settled) return; settled = true; clearTimeout(failTimer); client = c;
+      c.subscribe(topic());
+      $("lobby-code").textContent = roomCode;
+      show("scr-lobby");
+      $("lobby-status").innerHTML = isHost ? "接続できました。相手の入室を待っています…" : "接続できました。相手に挨拶しています…";
+      sayHello();
+      helloTimer = setInterval(()=>{ if(!started) sayHello(); else clearInterval(helloTimer); }, 2500);
+    });
+    c.on("message", (tp, payload) => {
+      let m; try { m = JSON.parse(payload.toString()); } catch(e){ return; }
+      if (!m || m.from === clientId) return;
+      onMessage(m);
+    });
+    c.on("error", () => { if(!settled){ clearTimeout(failTimer); try{c.end(true);}catch(e){} attempt(); } });
+  }
+  attempt();
+}
+function sayHello(){ send({t:"hello", name: myName}); }
+function onMessage(m){
+  if (m.t === "hello"){
+    oppName = m.name || "相手市長";
+    if (!started){ send({t:"hello", name: myName}); startGame(); }
+  }
+  if (m.t === "ans" && started && m.r === round && ansOpp === null){
+    ansOpp = {name: m.name, text: m.text};
+    maybeReveal();
+  }
+  if (m.t === "next" && m.r === round){ nextOpp = true; maybeAdvance(); }
+}
+
+function startGame(){
+  if (started) return; started = true;
+  if (helloTimer) clearInterval(helloTimer);
+  themes = seededThemes(roomCode);
+  round = 0; myTotal = 0; oppTotal = 0; history = [];
+  show("scr-game");
+  renderRound();
+}
+function renderRound(){
+  ansMine = null; ansOpp = null; nextMine = false; nextOpp = false;
+  const th = themes[round];
+  $("g-round").textContent = "第" + (round+1) + "ラウンド ／ 全5";
+  $("g-score").textContent = "あなた " + myTotal + " ― " + oppTotal + " 相手";
+  $("g-theme").textContent = th.name;
+  $("g-tdesc").textContent = th.desc;
+  $("g-sample").textContent = th.sample + "（例はあえて弱めです。これを超えてください）";
+  $("inp-plan").value = ""; $("cc").textContent = "0";
+  $("bubble-game").textContent = ROUND_LINES[round];
+  $("g-input-area").style.display = "block";
+  $("g-wait").style.display = "none";
+  $("g-reveal").style.display = "none";
+  $("next-status").textContent = "";
+}
+$("inp-plan").addEventListener("input", () => { $("cc").textContent = $("inp-plan").value.length; });
+
+function submitPlan(){
+  const text = $("inp-plan").value.trim();
+  if (!text){ $("inp-plan").focus(); return; }
+  ansMine = {name: myName, text};
+  $("g-input-area").style.display = "none";
+  $("g-wait").style.display = "block";
+  if (mode === "online"){
+    send({t:"ans", r: round, name: myName, text});
+  } else {
+    const bank = BOT_BANK[themes[round].name];
+    const botText = bank[hashStr(themes[round].name + round + myName) % bank.length];
+    setTimeout(()=>{ ansOpp = {name: oppName, text: botText}; maybeReveal(); }, 2300);
+  }
+  maybeReveal();
+}
+function maybeReveal(){
+  if (ansMine && ansOpp) reveal();
+}
+function planCard(label, mine, data, res){
+  const ax = res.axes;
+  const row = (name, v) => `<div class="axis">${name}<span class="aval">${v}</span><div class="bar"><i data-w="${v*4}"></i></div></div>`;
+  return `<div class="plan ${mine ? "mine" : ""}">
+    <div class="pname">${label}</div>
+    <div class="ptext">${data.text.replace(/</g,"&lt;")}</div>
+    <div class="ptotal"><div class="num" data-count="${res.total}">0</div><div class="unit">失敗ポイント</div></div>
+    <div class="axes">
+      ${row("くだらなさ", ax.kudaranasa)}${row("真面目さ", ax.majime)}
+      ${row("余白のなさ", ax.yohaku)}${row("被害の広さ", ax.higai)}
+    </div>
+    <div class="stamp">${bandOf(res.total).stamp}</div>
+  </div>`;
+}
+function countUp(el, target){
+  const t0 = performance.now(), dur = 900;
+  function step(now){ const p = Math.min(1, (now-t0)/dur); el.textContent = Math.round(target * (1-Math.pow(1-p,3))); if(p<1) requestAnimationFrame(step); }
+  requestAnimationFrame(step);
+}
+function reveal(){
+  $("g-wait").style.display = "none";
+  $("g-reveal").style.display = "block";
+  const rMine = scorePlan(ansMine.text), rOpp = scorePlan(ansOpp.text);
+  myTotal += rMine.total; oppTotal += rOpp.total;
+  history.push({theme: themes[round].name, mine: rMine.total, opp: rOpp.total});
+  $("reveal-plans").innerHTML =
+    planCard("あなた（" + myName + "）", true, ansMine, rMine) +
+    planCard("相手（" + oppName + "）", false, ansOpp, rOpp);
+  document.querySelectorAll("#reveal-plans .num").forEach(el => countUp(el, +el.dataset.count));
+  setTimeout(()=>{ document.querySelectorAll("#reveal-plans .bar i").forEach(i => i.style.width = i.dataset.w + "%"); }, 60);
+  setTimeout(()=>{ document.querySelectorAll("#reveal-plans .stamp").forEach((s,i) => {
+    const tot = i===0 ? rMine.total : rOpp.total;
+    if (bandOf(tot).legend) s.classList.add("legend");
+    s.classList.add("hit");
+  }); }, 1000);
+  const winnerRes = rMine.total >= rOpp.total ? rMine : rOpp;
+  const winnerText = rMine.total >= rOpp.total ? ansMine.text : ansOpp.text;
+  $("bubble-reveal").textContent = judgeComment(winnerText, winnerRes);
+  const rj = $("judge-reveal");
+  rj.classList.remove("celebrate","think");
+  const sw = rj.querySelector(".sweatdrop"), sp = rj.querySelector(".sparkles");
+  if (sw) sw.setAttribute("opacity", (rMine.total < 30 && rOpp.total < 30) ? "1" : "0");
+  if (sp) sp.setAttribute("opacity", Math.max(rMine.total, rOpp.total) >= 75 ? "1" : "0");
+  if (Math.max(rMine.total, rOpp.total) >= 75) rj.classList.add("celebrate");
+  if (Math.max(rMine.total, rOpp.total) >= 90) burstConfetti();
+  $("vs-line").textContent =
+    rMine.total === rOpp.total ? "引き分け。失敗の質が拮抗している。" :
+    (rMine.total > rOpp.total ? "このラウンドは、あなたの勝ち。" : "このラウンドは、相手の勝ち。");
+  $("g-score").textContent = "あなた " + myTotal + " ― " + oppTotal + " 相手";
+  $("btn-next").textContent = round >= 4 ? "最終結果を見る" : "次のラウンドへ";
+}
+function maybeAdvance(){
+  if (!(nextMine && nextOpp)) return;
+  round++;
+  if (round >= 5) showFinal(); else renderRound();
+}
+function showFinal(){
+  show("scr-final");
+  const win = myTotal >= oppTotal;
+  $("f-winner").textContent = win ? myName : oppName;
+  $("bubble-final").textContent = win
+    ? "君の失敗は、街を少しだけ優しくした。傷ついた人が、互いに声をかけ合う街になったからだ。……世界を少しでも優しくするために、まずは自分を生きてみる。その第一歩を、君は盛大に踏み外した。見事だ。"
+    : "相手の失敗が、今日の街を救った。だが君の失敗にも、確かな優しさがあった。失敗とは何か。……また来年、考え直そう。私は待っている。";
+  $("f-table").innerHTML =
+    history.map((h,i)=>`<tr><td>第${i+1}ラウンド ${h.theme}</td><td>あなた ${h.mine} ― ${h.opp} 相手</td></tr>`).join("") +
+    `<tr><td><b>合計</b></td><td>あなた ${myTotal} ― ${oppTotal} 相手</td></tr>`;
+  if (win) burstConfetti();
+}
+/* 紙吹雪 */
+const cv = $("confetti"), cx2 = cv.getContext("2d");
+let parts = [], confettiRunning = false;
+function burstConfetti(){
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ["#f59a23","#e8532f","#2456c8","#ffd93a","#3f9e4d"];
+  for(let i=0;i<130;i++) parts.push({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*0.4, w:6+Math.random()*6, h:8+Math.random()*8, vy:2+Math.random()*3.2, vx:-1+Math.random()*2, rot:Math.random()*6.28, vr:-0.12+Math.random()*0.24, c:colors[i%colors.length]});
+  if (!confettiRunning){ confettiRunning = true; requestAnimationFrame(confettiStep); }
+}
+function confettiStep(){
+  cx2.clearRect(0,0,cv.width,cv.height);
+  parts.forEach(p => { p.y += p.vy; p.x += p.vx + Math.sin(p.y/30)*0.7; p.rot += p.vr;
+    cx2.save(); cx2.translate(p.x,p.y); cx2.rotate(p.rot); cx2.fillStyle = p.c; cx2.fillRect(-p.w/2,-p.h/2,p.w,p.h); cx2.restore(); });
+  parts = parts.filter(p => p.y < cv.height + 30);
+  if (parts.length) requestAnimationFrame(confettiStep);
+  else { confettiRunning = false; cx2.clearRect(0,0,cv.width,cv.height); }
+}
+/* ボタン */
+function getName(){ const n = $("inp-name").value.trim(); return n || "名無し市長"; }
+$("btn-create").addEventListener("click", () => {
+  myName = getName(); mode = "online";
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let code = ""; for(let i=0;i<4;i++) code += chars[Math.floor(Math.random()*chars.length)];
+  $("home-err").textContent = "";
+  connect(code, true);
+});
+$("btn-join").addEventListener("click", () => {
+  myName = getName(); mode = "online";
+  const code = $("inp-room").value.trim().toUpperCase();
+  if (code.length !== 4){ $("home-err").textContent = "部屋コードは4文字です。"; return; }
+  $("home-err").textContent = "";
+  connect(code, false);
+});
+$("btn-practice").addEventListener("click", () => {
+  myName = getName(); mode = "practice"; oppName = "ミカン市長（bot）";
+  roomCode = "PRACTICE" + myName; started = false;
+  startGame();
+});
+$("btn-leave").addEventListener("click", () => location.reload());
+$("btn-submit").addEventListener("click", submitPlan);
+$("btn-next").addEventListener("click", () => {
+  nextMine = true;
+  $("btn-next").disabled = true;
+  setTimeout(()=>{ $("btn-next").disabled = false; }, 600);
+  if (mode === "practice"){ nextOpp = true; }
+  else { send({t:"next", r: round}); $("next-status").textContent = "相手が押すのを待っています…"; }
+  maybeAdvance();
+});
+$("btn-again").addEventListener("click", () => location.reload());
+</script>
+</body>
+</html>
