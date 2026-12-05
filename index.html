@@ -184,6 +184,17 @@
   #ceremony-record{ text-align:left; padding-left:20px; margin:4px 0; }
   #ceremony-record li{ margin:11px 0; line-height:1.8; font-size:13.5px; animation:fadeUp .6s ease both; }
   .cert.special .cert-title{ font-size:19px; }
+  #sakura-wrap{ position:relative; display:none; margin-top:4px; }
+  #rays{ position:absolute; left:50%; top:-36px; width:360px; height:360px; transform:translateX(-50%); border-radius:50%;
+    background:repeating-conic-gradient(from 0deg, rgba(255,215,120,.12) 0deg 6deg, transparent 6deg 14deg);
+    animation:raySpin 70s linear infinite; pointer-events:none; }
+  @keyframes raySpin{ to{ transform:translateX(-50%) rotate(360deg);} }
+  #sakura-tree{ position:relative; animation:fadeUp .8s ease both; }
+  #sakura-tree svg{ width:min(88vw,400px); height:auto; display:block; margin:0 auto; animation:treeSway 6s ease-in-out infinite alternate; transform-origin:50% 100%; }
+  @keyframes treeSway{ from{ transform:rotate(-.6deg);} to{ transform:rotate(.6deg);} }
+  .sakura-cap{ position:relative; text-align:center; color:#ffd7e6; font-weight:800; font-size:13px; margin-top:2px; text-shadow:0 2px 0 #0b1020; }
+  #bouquet{ height:6px; position:relative; }
+  #bouquet svg{ position:absolute; left:50%; transform:translateX(-50%); bottom:0; }
 </style>
 </head>
 <body>
@@ -304,9 +315,10 @@
       <div class="bubble"><span class="who">審査員 ペルソナクルカジ＆レム</span><span id="bubble-final"></span></div>
     </div>
     <button class="btn primary" id="btn-ceremony">表彰式をはじめる</button>
+    <div id="sakura-wrap"><div id="rays"></div><div id="sakura-tree"></div><div class="sakura-cap" id="sakura-cap"></div></div>
     <div class="podium" id="podium" style="display:none;">
       <div class="pstep second"><div class="pmedal">2位</div><div class="pname" id="pod-2nd-name">―</div><div class="pscore" id="pod-2nd-score"></div><div class="pblock">2</div></div>
-      <div class="pstep first"><div class="pmedal gold">1位</div><div class="pname" id="pod-1st-name">―</div><div class="pscore" id="pod-1st-score"></div><div class="pblock">1</div></div>
+      <div class="pstep first"><div id="bouquet"></div><div class="pmedal gold">1位</div><div class="pname" id="pod-1st-name">―</div><div class="pscore" id="pod-1st-score"></div><div class="pblock">1</div></div>
     </div>
     <div class="card" id="record-card" style="display:none;">
       <h2>選考経過の読み上げ</h2>
@@ -1347,12 +1359,13 @@ function pickU(text, salt, arr){
 const READINGS = [
   [/こあちゃん|ぴぃちゃん|ぴいちゃん/, ["うちの猫たちの話を思い出す。こあちゃんは優しくて、ぴぃちゃんは元気で明るい。……猫が安心して眠れる街は、だいたい良い街だ。この計画の中で、猫は安心か。", "こあちゃんとぴぃちゃんなら、この計画をどう見るか。……猫の審査は単純だ。居心地がいいか、悪いか。それだけだ。"]],
   [/教会|告解|懺悔|司祭|ステンドグラス|赦/, ["告解の話だ。私は司祭の役もする。……ステンドグラスの教会で、祈る者の告白を聞く役だ。君の計画の告白を聞こう。何を懺悔する。", "罪と赦しの話だ。壊した者が跪き、赦しを請う。……この計画の中で、誰が跪くのか。跪く場所は用意されているか。", "教会の静けさの話だ。……祈りの場は、街の余白の極致だ。その余白をどう扱ったかで、計画の魂が分かる。"]],
-  [/天使|ドクロ/, ["天使の話だ。天使は優しいとは限らない。……長椅子を壊して殴り込む天使もいる。破壊と救済は、案外近い。", "破壊する天使の話だ。……壊すことでしか伝えられない言葉がある。この計画の破壊は、誰への言葉だ。"]],
+  [/ドクロ|撲殺天使/, ["ドクロちゃんの話だ。天使の輪をつけて、教会の長椅子を壊して殴り込む天使がいる。……破壊と救済は、案外近い。この計画の破壊は、どちらの顔をしている。", "撲殺天使ドクロちゃんを思い出す。エスカリボルグを振り回す天使だ。……容赦のなさが、逆に救いになることがある。君の計画の容赦のなさは、誰を救う。", "天使は優しいとは限らない。ドクロちゃんのように、壊しながら近づいてくる天使もいる。……この計画にも、その乱暴な優しさがあるか。"]],
+  [/天使/, ["天使の話だ。天使は優しいとは限らない。……長椅子を壊して殴り込む天使もいる。破壊と救済は、案外近い。", "破壊する天使の話だ。……壊すことでしか伝えられない言葉がある。この計画の破壊は、誰への言葉だ。"]],
   [/川|河|自然|森|山|海|空|風/, ["鴨川の話を思い出す。川の流れの中に、神の存在を感じることがある。……この計画の景色の中で、神が宿るとしたらどこだ。", "自然の話だ。自然は計画に従わない。……従わないものを、計画はどう遇したか。敵にしたか、師にしたか。", "風の話だ。風は数値で掴めない。……掴めないものを掴もうとする姿勢に、その人の正直さが出る。"]],
   [/太宰|斜陽|人間失格|芥川|小説|文学/, ["太宰の話を思い出す。『斜陽』の直治の手記――「僕は貴族です」。あの一節で、私は泣いたことがある。……格好悪さの中の誇り。この計画には、その誇りがあるか。", "文学の話だ。太宰は聖書を丹念に読んだ人だ。……言葉の奥に、神と人間の話が眠っている。君の計画の奥には、何が眠っている。", "芥川と太宰。……二人とも、言葉で世界を理解しようとした。理解することは、愛することだ。君の計画も、街を理解しようとしているか。"]],
   [/レノン|ビートルズ|音楽|歌声|メロディ|ラジオ|歌う/, ["音楽の話だ。ジョン・レノンは、キリストの再臨の一つだったと私は考えている。……戻ってくるものは、形を変えて戻ってくる。この計画も、姿を変えて戻ってくるのか。", "歌の話だ。歌は、数値では測れないものの代表だ。……この計画の中で、歌う者はいるか。歌の消えた街は、少し寂しい。", "音楽は、重いテーマを運ぶ力がある。……この計画の重さを運ぶのは、数字か、歌か。"]],
   [/聖書|キリスト|神様|教会|再臨|祈/, ["神の話だ。神は、人間の善悪の物差しでは測れない。良いことも、悪いことも、理解できないこともする。……この計画の不条理は、その神の不条理に届いているか。", "再臨とは何か。私は、キリストは何度も戻ってきたと考えている。……戻ってくるたびに、世界は少しだけ変わる。この計画は、街をどう変える。", "祈りの話だ。祈りは、効率の外にある。……効率の外のものを、どう扱ったか。そこに計画の品格が出る。"]],
-  [/なのは|魔法少女|田村ゆかり|声優/, ["なのはちゃんなら、こういうとき友達を助けに行く。まっすぐに、迷わずに。……この計画の中で、誰かが誰かを助けに行く場面はあるか。", "声の話だ。声には、その人にしか出せない響きがある。……この計画には、誰の声が響いている。"]],
+  [/なのは|魔法少女|田村ゆかり|声優|リリカル/, ["『魔法少女リリカルなのは』の話だ。高町なのはちゃんなら、こういうとき友達を助けに行く。まっすぐに、迷わずに。……この計画の中で、誰かが誰かを助けに行く場面はあるか。", "ステンドグラスの教会で祈るなのはちゃんの姿を思い出す。祭壇の近くで跪いて、涙ながらの告解だ。……あの静けさと、この計画の騒がしさ。両方ある街が、本物だ。", "スターライトブレイカーの話だ。全力の一撃は、説得の最後の形だという。……この計画の全力はどこだ。誰を説得するための一撃だ。", "声の話だ。田村ゆかりさんの声には、その人にしか出せない響きがある。……この計画には、誰の声が響いている。"]],
   [/歯車/, ["世界の歯車の話だ。人間も、猫も、牛も、世界を構成する歯車だ。……この計画は、どの歯車を、どう狂わせた。狂わせた先で、全体はどう回る。", "歯車は、一つ狂えば全体に響く。……その響き方を想像することだ。想像力は、優しさだ。", "歯車の噛み合わせの話だ。……噛み合わない歯車同士が、それでも回ろうとする姿に、私は弱い。"]],
   [/ゼロ|均衡/, ["オールゼロの話だ。多すぎず、少なすぎず、ゼロ。……均衡は美しい。だがこの勝負は、その均衡をどう崩すかの勝負だ。崩し方の美学を見せてくれ。", "ゼロという均衡を、私は大事にしている。……だからこそ聞く。この計画は、ゼロからどちらへ、どれだけ離れたのか。"]],
   [/調査|実験|検証|研究|分析/, ["気になる、を放置できない性分でね。……この計画の「気になる」を、私は放置できなかった。調査し、仮説を立て、検証した。それは良い印だ。", "実験の話だ。計画とは、街を使った実験だ。……実験には失敗がつきものだ。その失敗の記録こそが、財産になる。"]],
@@ -1480,6 +1493,7 @@ function clauseReact(t, c){
   return pickU(t, "clause", GENERIC_CLAUSE)(c);
 }
 const CONSEQUENCE = [
+  [/ドクロ|天使/, ["その先を思う。壊された長椅子の周りに、なぜか人が集まってくる。……破壊の跡は、時に集会所になる。", "続きを考える。殴り込んだ天使が去った後、街には妙な静けさが残る。……その静けさの中で、人々は初めて本音を話し始める。"]],
   [/川|河|自然|森/, ["その先を思う。川は計画を待たない。……待たないものの隣で、人々は勝手に暮らし始める。その勝手さが、街の命だ。", "続きを考える。自然は、いつも計画の外側から入り込んでくる。……入り込まれた場所から、本当の街が始まる。"]],
   [/教会|祈|告解|神/, ["その先を思う。祈る場所ができた街では、失敗した者が戻ってくる場所もできる。……戻る場所のある失敗は、終わらない。", "続きを想像する。赦しの仕組みは、街の回復装置だ。……壊れて、祈って、また戻ってくる。その循環が街を生かす。"]],
   [/歯車/, ["その先を思う。狂った歯車は、隣の歯車を狂わせる。……狂いが伝わっていく先に、思いがけない景色がある。", "続きを想像する。歯車の狂いは、全体の回転を変える。……変わった回転に、人々はいつ慣れるのか。慣れた頃が、本当の始まりだ。"]],
@@ -1749,14 +1763,88 @@ function showFinal(){
   $("record-card").style.display = "none";
   $("special-award").style.display = "none";
   $("spotlight").style.display = "none";
+  $("sakura-wrap").style.display = "none";
   $("btn-ceremony").style.display = "block";
   $("f-table").innerHTML =
     history.map((h,i)=>`<tr><td>第${i+1}ラウンド ${h.theme}</td><td>あなた ${h.mine} ― ${h.opp} 相手</td></tr>`).join("") +
     `<tr><td><b>合計</b></td><td>あなた ${myTotal} ― ${oppTotal} 相手</td></tr>`;
 }
+function sakuraTier(score){ return score>=450?4 : score>=350?3 : score>=250?2 : score>=150?1 : 0; }
+function sakuraSVG(score){
+  const tier = sakuraTier(score);
+  const n = [16, 42, 84, 150, 230][tier];
+  let seed = score * 7919 + 13;
+  const rand = ()=>{ seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  const pinks = ["#f8c9da","#fbdce9","#f6b8cf","#fff0f5"];
+  let blossoms = "";
+  for (let i=0;i<n;i++){
+    const a = rand()*Math.PI*2, r = Math.sqrt(rand());
+    const bx = 160 + Math.cos(a)*r*(88 + tier*10), by = 72 + Math.sin(a)*r*(40 + tier*4);
+    const br = 4.5 + rand()*6.5;
+    blossoms += '<circle cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + br.toFixed(1) + '" fill="' + pinks[i%4] + '" opacity="' + (0.75+rand()*0.25).toFixed(2) + '"/>';
+  }
+  return '<svg viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ソメイヨシノ">' +
+    '<path d="M160 188 C158 150 156 128 148 104 L158 100 C164 122 166 140 168 160 C176 138 186 120 200 106 L206 112 C192 128 182 150 176 188 Z" fill="#5a4232"/>' +
+    '<path d="M152 108 C130 92 108 84 84 84 M166 104 C190 88 214 80 238 82 M158 96 C150 76 138 62 120 52 M164 98 C176 76 192 62 212 54" stroke="#5a4232" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+    blossoms + '</svg>';
+}
+function bouquetSVG(score){
+  const tier = sakuraTier(score);
+  const heads = [3,5,7,9,12][tier];
+  const cols = ["#f6b8cf","#f8c9da","#e8532f","#ffd93a","#fff0f5"];
+  let flowers = "";
+  for (let i=0;i<heads;i++){
+    const fx = 24 + (i%4)*14 + Math.floor(i/4)*7, fy = 10 + Math.floor(i/4)*11 + (i%2)*3;
+    flowers += '<circle cx="' + fx + '" cy="' + fy + '" r="6.5" fill="' + cols[i%5] + '"/><circle cx="' + fx + '" cy="' + fy + '" r="2.4" fill="#fff7d6"/>';
+  }
+  const s = [0.85,1,1.15,1.3,1.5][tier];
+  return '<svg width="' + Math.round(90*s) + '" height="' + Math.round(64*s) + '" viewBox="0 0 90 64" xmlns="http://www.w3.org/2000/svg" aria-label="花束">' +
+    '<path d="M45 62 L28 26 L62 26 Z" fill="#fdf6dd" stroke="#b08d3e" stroke-width="1.6"/>' +
+    '<path d="M34 20 C30 12 24 8 16 8 M56 20 C60 12 66 8 74 8" stroke="#3f9e4d" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    flowers + '</svg>';
+}
+let audioCtx = null;
+function fanfare(big){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + 0.05;
+    const notes = big ? [261.6,329.6,392,523.3,659.3,783.99] : [261.6,329.6,392,523.3];
+    notes.forEach((f,i)=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), lp = audioCtx.createBiquadFilter();
+      o.type = "sawtooth"; o.frequency.value = f; lp.type = "lowpass"; lp.frequency.value = 1800;
+      g.gain.setValueAtTime(0.0001, t0 + i*0.13);
+      g.gain.exponentialRampToValueAtTime(0.11, t0 + i*0.13 + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i*0.13 + 0.5);
+      o.connect(lp); lp.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + i*0.13); o.stop(t0 + i*0.13 + 0.55);
+    });
+  }catch(e){}
+}
+function chime(){
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const t0 = audioCtx.currentTime + 0.02;
+    [1318.5, 1760].forEach((f,i)=>{
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0 + i*0.09);
+      g.gain.exponentialRampToValueAtTime(0.14, t0 + i*0.09 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + i*0.09 + 0.7);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t0 + i*0.09); o.stop(t0 + i*0.09 + 0.75);
+    });
+  }catch(e){}
+}
 function startCeremony(){
   $("btn-ceremony").style.display = "none";
   $("spotlight").style.display = "block";
+  const wScoreC = Math.max(myTotal, oppTotal);
+  const tierC = sakuraTier(wScoreC);
+  $("sakura-tree").innerHTML = sakuraSVG(wScoreC);
+  $("bouquet").innerHTML = bouquetSVG(wScoreC);
+  $("sakura-cap").textContent = ["ソメイヨシノ ― 今日の桜は、まばらに咲く", "ソメイヨシノ ― 今日の桜は、そよ風に舞う", "ソメイヨシノ ― 今日の桜は、見事に舞う", "ソメイヨシノ ― 今日の桜は、花吹雪", "ソメイヨシノ ― 今日の桜は、満開の嵐"][tierC] + "（勝者 " + wScoreC + " 点）";
+  $("sakura-wrap").style.display = "block";
+  fanfare(tierC >= 3);
   const jf = $("judge-final");
   jf.classList.add("celebrate");
   const win = myTotal >= oppTotal;
@@ -1768,12 +1856,20 @@ function startCeremony(){
     pickU(myName + oppName, "cer2", ["世界を少しでも優しくするために、まずは自分を生きてみる。……その第一歩を盛大に踏み外した者たちに、心からの拍手を。", "最後に言おう。自分を生きることだ。……今日の二人は、失敗の中でそれを示してくれた。拍手を。", "式を閉じる。……失敗を恐れるな。優しさを捨てるな。自分を偽るな。それが全てだ。", "理解することは、愛すること。……今日の二人の失敗を、私は理解した。つまり、そういうことだ。", "気になる、を放置できない性分でね。……二人の失敗が、まだ気になっている。それが審査の証だ。", "多すぎず、少なすぎず。……今日の勝負は、ちょうどゼロの場所に落ちた。良い勝負だった。", "失敗して、祈って、また戻ってくる。……その循環こそが生きるということだ。二人は今日、その循環を街でやってのけた。", "主よ、導き給え。……今日の二人の失敗が、明日への導きとなりますように。式を閉じる。"])
   ];
   $("bubble-final").textContent = lines[0];
-  setTimeout(()=>{ $("podium").style.display = "flex"; burstConfetti(); }, 900);
+  setTimeout(()=>{ $("podium").style.display = "flex"; burstConfetti(); burstPetals([10,20,35,55,80][tierC]); }, 900);
   setTimeout(()=>{ $("bubble-final").textContent = pickU(myName + oppName, "cer3", ["では、選考の経過を読み上げる。一つひとつの失敗を、私は忘れていない。……読み上げるから、静粛に。", "選考の経過を報告する。五つの戦いの記録だ。……一つも、忘れてはいない。", "経過の読み上げだ。……二人の失敗の形を、順に辿っていく。"]); $("record-card").style.display = "block"; }, 2100);
   setTimeout(()=>{ $("bubble-final").textContent = lines[1]; $("cert").style.display = "block"; }, 4600);
-  setTimeout(()=>{ $("cert-seal").classList.add("hit"); burstConfetti(); }, 5500);
-  setTimeout(()=>{ $("bubble-final").textContent = pickU(myName + oppName, "cer4", ["なお、特別賞を発表する。敗者にも、讃えるべき一点があった。それを讃えるのが、私の役目だ。", "特別賞の発表だ。……敗れた側にも、今日一番の輝きがあった。それを讃えずに、式は終われない。", "最後に、特別賞だ。勝敗の外にある価値を讃えるための、賞だ。"]); $("special-award").style.display = "block"; }, 6400);
-  setTimeout(()=>{ $("bubble-final").textContent = lines[2]; jf.classList.remove("celebrate"); burstConfetti(); }, 7600);
+  setTimeout(()=>{ $("cert-seal").classList.add("hit"); burstConfetti(); chime(); burstPetals([16,32,55,90,140][tierC]); }, 5500);
+  setTimeout(()=>{ $("bubble-final").textContent = tierC >= 3
+      ? pickU(myName + oppName, "cerS", ["見てくれ、この花吹雪を。……満開だ。ソメイヨシノは、私の大好きな花だ。勝者の失敗が大きかったから、花もこれだけ咲いた。", "花の嵐だ。……点数は、花の量に換算できるらしい。今日の勝者は、それだけの失敗をしたということだ。誇っていい。"])
+      : tierC === 2
+      ? pickU(myName + oppName, "cerS", ["桜が舞っている。……ソメイヨシノだ。私の大好きな花だ。勝者の点数が、この花の量を決めた。妥当な量だと思う。", "花の量は、正直だ。……今日の舞いは、今日の勝負の大きさそのものだ。"])
+      : pickU(myName + oppName, "cerS", ["見てくれ、桜だ。……今日は控えめに咲かせた。点数が控えめだったからな。だが、咲かないよりいい。ソメイヨシノは、私の大好きな花だ。", "桜は点数に正直だ。……今日の花はこれくらい。だが花は花だ。咲いたことを讃えよう。"]);
+    burstPetals([20,45,80,140,220][tierC]);
+    if (tierC === 4){ let k = 0; const iv = setInterval(()=>{ burstPetals(6, 0.1); if (++k >= 14) clearInterval(iv); }, 900); }
+  }, 6100);
+  setTimeout(()=>{ $("bubble-final").textContent = pickU(myName + oppName, "cer4", ["なお、特別賞を発表する。敗者にも、讃えるべき一点があった。それを讃えるのが、私の役目だ。", "特別賞の発表だ。……敗れた側にも、今日一番の輝きがあった。それを讃えずに、式は終われない。", "最後に、特別賞だ。勝敗の外にある価値を讃えるための、賞だ。"]); $("special-award").style.display = "block"; }, 7300);
+  setTimeout(()=>{ $("bubble-final").textContent = lines[2]; jf.classList.remove("celebrate"); burstConfetti(); burstPetals([25,55,95,160,260][tierC]); }, 8800);
 }
 /* 紙吹雪 */
 const cv = $("confetti"), cx2 = cv.getContext("2d");
@@ -1784,10 +1880,19 @@ function burstConfetti(){
   for(let i=0;i<130;i++) parts.push({x:Math.random()*cv.width, y:-20-Math.random()*cv.height*0.4, w:6+Math.random()*6, h:8+Math.random()*8, vy:2+Math.random()*3.2, vx:-1+Math.random()*2, rot:Math.random()*6.28, vr:-0.12+Math.random()*0.24, c:colors[i%colors.length]});
   if (!confettiRunning){ confettiRunning = true; requestAnimationFrame(confettiStep); }
 }
+function burstPetals(n, spread){
+  cv.width = innerWidth; cv.height = innerHeight;
+  const pinks = ["#f8c9da","#fbdce9","#f6b8cf","#fff0f5","#f3a8c2"];
+  for(let i=0;i<n;i++) parts.push({petal:true, x:Math.random()*cv.width, y:-20-Math.random()*cv.height*(spread||0.35), w:7+Math.random()*6, h:5+Math.random()*4.5, vy:1.1+Math.random()*1.7, vx:-0.5+Math.random()*1, rot:Math.random()*6.28, vr:-0.06+Math.random()*0.12, c:pinks[i%pinks.length]});
+  if (!confettiRunning){ confettiRunning = true; requestAnimationFrame(confettiStep); }
+}
 function confettiStep(){
   cx2.clearRect(0,0,cv.width,cv.height);
-  parts.forEach(p => { p.y += p.vy; p.x += p.vx + Math.sin(p.y/30)*0.7; p.rot += p.vr;
-    cx2.save(); cx2.translate(p.x,p.y); cx2.rotate(p.rot); cx2.fillStyle = p.c; cx2.fillRect(-p.w/2,-p.h/2,p.w,p.h); cx2.restore(); });
+  parts.forEach(p => { p.y += p.vy; p.x += p.vx + Math.sin(p.y/(p.petal?24:30))*(p.petal?1.1:0.7); p.rot += p.vr;
+    cx2.save(); cx2.translate(p.x,p.y); cx2.rotate(p.rot); cx2.fillStyle = p.c;
+    if (p.petal){ cx2.beginPath(); cx2.ellipse(0,0,p.w/2,p.h/2,0,0,6.29); cx2.fill(); }
+    else cx2.fillRect(-p.w/2,-p.h/2,p.w,p.h);
+    cx2.restore(); });
   parts = parts.filter(p => p.y < cv.height + 30);
   if (parts.length) requestAnimationFrame(confettiStep);
   else { confettiRunning = false; cx2.clearRect(0,0,cv.width,cv.height); }
